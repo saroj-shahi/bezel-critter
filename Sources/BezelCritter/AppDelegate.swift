@@ -9,7 +9,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBarController: StatusBarController?
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
-        guard let anchor = NotchGeometry.resolveCurrentAnchor() else {
+        guard let anchor = NotchGeometry.resolveCurrentAnchor(displayPreference: settings.displayPreference) else {
             return
         }
 
@@ -53,6 +53,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
         settings.onChange = { [weak self] in
             self?.statusBarController?.refresh()
+            self?.applyDisplayPreference()
             self?.canvasView?.needsDisplay = true
         }
 
@@ -87,11 +88,17 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func handleScreenParametersChanged() {
-        guard let newAnchor = NotchGeometry.resolveCurrentAnchor(),
+        applyDisplayPreference()
+    }
+
+    private func applyDisplayPreference() {
+        guard let newAnchor = NotchGeometry.resolveCurrentAnchor(displayPreference: settings.displayPreference),
               let window = overlayWindow,
               let machine = stateMachine else { return }
 
-        machine.updateAnchor(newAnchor)
-        window.setFrame(newAnchor.overlayFrameInScreen, display: true)
+        if machine.anchor != newAnchor {
+            machine.updateAnchor(newAnchor)
+            window.setFrame(newAnchor.overlayFrameInScreen, display: true)
+        }
     }
 }

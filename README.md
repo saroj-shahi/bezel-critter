@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="#install">
-    <img src="https://img.shields.io/badge/Build-from_Source-F5A623?style=for-the-badge&logo=apple&logoColor=F5F7FF&labelColor=141824" alt="Build Bezel Critter for macOS" height="44">
+    <img src="https://img.shields.io/badge/Install-with_Homebrew-F5A623?style=for-the-badge&logo=homebrew&logoColor=F5F7FF&labelColor=141824" alt="Install Bezel Critter with Homebrew" height="44">
   </a>
   <br>
   <sub>Free and open source (GPL-3.0) · macOS 13 Ventura or later · Zero permissions required ·
@@ -77,12 +77,18 @@ Every so often, a procedurally animated spider, gecko, bat, moth, frog, micro-dr
 
 - **5 Dark & Light Background Styles:** Switch between *Natural*, *Ivory Pearl (Dark BG)*, *Golden Amber*, *Emerald Jade*, and *Bioluminescent* so every critter stays legible on dark editors and light wallpapers alike.
 - **Calm, Personalizable Timing:** Pick **Frequency** from *Very Rare (15–30 min)* up to *Playful (10–25 sec)*, **Visit Duration** (*Brief Glance*, *Normal*, *Lingering*), **Drop Reach** (*Peek Only* to *Deep*), and **Size** (*Tiny*, *Normal*, *Large*).
-- **Focus & Snooze Controls:** One-click **Snooze** (*15 min*, *1 hour*, *3 hours*), **Pause in Notch**, **Auto-Hide in Full Screen** (enabled by default), and optional **Randomize Each Visit**.
-- **Zero Permissions & 100% Offline:** Native Swift/AppKit, zero third-party dependencies, zero network calls, and zero Accessibility or Screen Recording prompts.
+- **Focus, Multi-Monitor & Login Controls:** One-click **Snooze** (*15 min*, *1 hour*, *3 hours*), **Pause in Notch**, **Auto-Hide in Full Screen** (enabled by default), **Multi-Monitor Display Picker** (*Notch Display*, *Active Screen*, or any specific connected monitor), **Launch at Login**, and optional **Randomize Each Visit**.
+- **Zero Permissions & 100% Offline:** Native Swift/AppKit, zero third-party dependencies, zero background network calls, and zero Accessibility or Screen Recording prompts.
 
 ---
 
 ## Install
+
+### Install with Homebrew (Recommended)
+
+```bash
+brew install --cask saroj-shahi/tap/bezel-critter
+```
 
 ### Build & Install Locally
 

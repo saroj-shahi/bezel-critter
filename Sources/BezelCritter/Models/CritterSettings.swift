@@ -198,6 +198,7 @@ public final class CritterSettings {
         static let dropReach = "bezelCritter.dropReach"
         static let size = "bezelCritter.size"
         static let shyness = "bezelCritter.shyness"
+        static let displayPreference = "bezelCritter.displayPreference"
         static let hapticsEnabled = "bezelCritter.hapticsEnabled"
         static let autoHideInFullScreen = "bezelCritter.autoHideInFullScreen"
         static let randomizeSpecies = "bezelCritter.randomizeSpecies"
@@ -280,6 +281,17 @@ public final class CritterSettings {
         }
         set {
             defaults.set(newValue.rawValue, forKey: Keys.shyness)
+            onChange?()
+        }
+    }
+
+    /// `"auto"` (built-in notch display first), `"active"` (current main screen), or a display's `localizedName`.
+    public var displayPreference: String {
+        get {
+            defaults.string(forKey: Keys.displayPreference) ?? "auto"
+        }
+        set {
+            defaults.set(newValue, forKey: Keys.displayPreference)
             onChange?()
         }
     }

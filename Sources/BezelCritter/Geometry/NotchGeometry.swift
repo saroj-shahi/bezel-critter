@@ -95,15 +95,27 @@ public enum NotchGeometry {
         )
     }
 
-    /// Selects the preferred display (hardware-notched built-in display first, otherwise main screen).
+    /// Selects the preferred display based on the user's `displayPreference`
+    /// (`"auto"` = hardware-notched display first, `"active"` = current main screen, or a specific `localizedName`).
     @MainActor
-    public static func resolveCurrentAnchor() -> NotchAnchor? {
+    public static func resolveCurrentAnchor(displayPreference: String = "auto") -> NotchAnchor? {
         let screens = NSScreen.screens
         guard !screens.isEmpty else { return nil }
 
-        let chosenScreen = screens.first(where: { $0.safeAreaInsets.top > 0 })
-            ?? NSScreen.main
-            ?? screens[0]
+        let chosenScreen: NSScreen
+        switch displayPreference {
+        case "active":
+            chosenScreen = NSScreen.main ?? screens[0]
+        case "auto":
+            chosenScreen = screens.first(where: { $0.safeAreaInsets.top > 0 })
+                ?? NSScreen.main
+                ?? screens[0]
+        default:
+            chosenScreen = screens.first(where: { $0.localizedName == displayPreference })
+                ?? screens.first(where: { $0.safeAreaInsets.top > 0 })
+                ?? NSScreen.main
+                ?? screens[0]
+        }
 
         return computeAnchor(
             screenFrame: chosenScreen.frame,

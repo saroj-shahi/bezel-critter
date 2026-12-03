@@ -249,7 +249,47 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
         shyParent.submenu = shyMenu
         menu.addItem(shyParent)
 
+        // Multi-Monitor Display Picker submenu
+        let displayMenu = NSMenu()
+        let autoDisplay = NSMenuItem(title: "Notch Display (Auto)", action: #selector(handleSelectDisplay(_:)), keyEquivalent: "")
+        autoDisplay.target = self
+        autoDisplay.representedObject = "auto"
+        autoDisplay.state = (settings.displayPreference == "auto") ? .on : .off
+        displayMenu.addItem(autoDisplay)
+
+        let activeDisplay = NSMenuItem(title: "Active Screen", action: #selector(handleSelectDisplay(_:)), keyEquivalent: "")
+        activeDisplay.target = self
+        activeDisplay.representedObject = "active"
+        activeDisplay.state = (settings.displayPreference == "active") ? .on : .off
+        displayMenu.addItem(activeDisplay)
+
+        let screens = NSScreen.screens
+        if !screens.isEmpty {
+            displayMenu.addItem(.separator())
+            for screen in screens {
+                let name = screen.localizedName
+                let notchTag = screen.safeAreaInsets.top > 0 ? " (Notch)" : ""
+                let item = NSMenuItem(title: "\(name)\(notchTag)", action: #selector(handleSelectDisplay(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = name
+                item.state = (settings.displayPreference == name) ? .on : .off
+                displayMenu.addItem(item)
+            }
+        }
+        let displayParent = NSMenuItem(title: "Display", action: nil, keyEquivalent: "")
+        displayParent.submenu = displayMenu
+        menu.addItem(displayParent)
+
         menu.addItem(.separator())
+
+        let launchAtLoginItem = NSMenuItem(
+            title: "Launch at Login",
+            action: #selector(handleToggleLaunchAtLogin),
+            keyEquivalent: ""
+        )
+        launchAtLoginItem.target = self
+        launchAtLoginItem.state = LaunchAtLoginManager.isEnabled ? .on : .off
+        menu.addItem(launchAtLoginItem)
 
         let fullScreenItem = NSMenuItem(
             title: "Auto-Hide in Full Screen",
@@ -396,6 +436,18 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
         guard let raw = sender.representedObject as? String,
               let shyness = ShynessLevel(rawValue: raw) else { return }
         settings.shyness = shyness
+        refresh()
+    }
+
+    @objc private func handleSelectDisplay(_ sender: NSMenuItem) {
+        guard let pref = sender.representedObject as? String else { return }
+        settings.displayPreference = pref
+        refresh()
+    }
+
+    @objc private func handleToggleLaunchAtLogin() {
+        let next = !LaunchAtLoginManager.isEnabled
+        LaunchAtLoginManager.setEnabled(next)
         refresh()
     }
 
