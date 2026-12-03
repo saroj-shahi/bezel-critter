@@ -2,7 +2,14 @@ import AppKit
 
 @MainActor
 public final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let settings = CritterSettings.shared
+    private let isDemoMode = CommandLine.arguments.contains("--demo")
+    private lazy var settings: CritterSettings = {
+        if isDemoMode, let suite = UserDefaults(suiteName: "com.sarojshahi.bezelcritter.demo") {
+            suite.removePersistentDomain(forName: "com.sarojshahi.bezelcritter.demo")
+            return CritterSettings(defaults: suite)
+        }
+        return CritterSettings.shared
+    }()
     private var overlayWindow: CritterOverlayWindow?
     private var canvasView: CritterCanvasView?
     private var stateMachine: CritterStateMachine?
@@ -70,6 +77,63 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         LaunchAtLoginManager.shared.refreshStatusAsync { [weak self] in
             self?.statusBarController?.refresh()
         }
+
+        if isDemoMode {
+            runDemoChoreography()
+        }
+    }
+
+    private func runDemoChoreography() {
+        settings.autoHideInFullScreen = false
+        settings.size = .normal
+        settings.dropReach = .normal
+        settings.frequency = .veryRare
+
+        func at(_ delay: TimeInterval, _ action: @escaping @MainActor () -> Void) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                Task { @MainActor in action() }
+            }
+        }
+
+        // Act 1: Golden Amber Spider -> rappel -> boop -> startled retreat
+        at(0.35) { [weak self] in
+            guard let self else { return }
+            self.settings.species = .spider
+            self.settings.style = .amber
+            self.stateMachine?.summonNow(species: .spider, dropReach: .normal)
+        }
+        at(2.5) { [weak self] in self?.stateMachine?.boop() }
+        at(3.5) { [weak self] in self?.stateMachine?.startle() }
+
+        // Act 2: Emerald Gecko -> glass climb -> tongue blep boop -> retreat
+        at(4.3) { [weak self] in
+            guard let self else { return }
+            self.settings.species = .gecko
+            self.settings.style = .emerald
+            self.stateMachine?.summonNow(species: .gecko, dropReach: .normal)
+        }
+        at(6.2) { [weak self] in self?.stateMachine?.boop() }
+        at(7.1) { [weak self] in self?.stateMachine?.hideNow() }
+
+        // Act 3: Bioluminescent Hovering Robot -> zero-G hover -> boop -> retreat
+        at(7.9) { [weak self] in
+            guard let self else { return }
+            self.settings.species = .robot
+            self.settings.style = .bioluminescent
+            self.stateMachine?.summonNow(species: .robot, dropReach: .normal)
+        }
+        at(9.6) { [weak self] in self?.stateMachine?.boop() }
+        at(10.5) { [weak self] in self?.stateMachine?.hideNow() }
+
+        // Act 4: Ivory Pearl Luna Moth -> flutter -> retreat
+        at(11.2) { [weak self] in
+            guard let self else { return }
+            self.settings.species = .moth
+            self.settings.style = .ivory
+            self.stateMachine?.summonNow(species: .moth, dropReach: .normal)
+        }
+        at(13.0) { [weak self] in self?.stateMachine?.hideNow() }
+        at(14.0) { NSApp.terminate(nil) }
     }
 
     public func applicationWillTerminate(_ notification: Notification) {

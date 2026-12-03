@@ -56,10 +56,10 @@ Every so often, a procedurally animated spider, gecko, bat, moth, frog, micro-dr
 ### See it in action
 
 <p align="center">
-  <img src="docs/screenshots/demo.gif" alt="Bezel Critter 11-second walkthrough: the Notch Spider rappelling on silk, reacting to a gentle haptic boop, startling back into the notch on a fast swipe, followed by the Emerald Gecko, Bioluminescent Hovering Robot, and Ivory Notch Moth." width="100%">
+  <img src="docs/screenshots/demo.gif" alt="Bezel Critter 14-second live recording on a MacBook Pro: the Notch Spider rappelling on silk, reacting to a haptic boop, startling back into the notch, followed by the Emerald Gecko, Bioluminescent Hovering Robot, and Ivory Notch Moth." width="100%">
   <br>
   <sub>
-    11-second walkthrough · <a href="docs/screenshots/demo.mp4">Watch full 720p MP4 video</a>
+    14-second live MacBook Pro capture · <a href="docs/screenshots/demo.mp4">Watch full 720p MP4 video</a>
   </sub>
 </p>
 
