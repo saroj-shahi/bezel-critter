@@ -44,6 +44,9 @@ if [[ -f "$ROOT_DIR/Resources/AppIcon.icns" ]]; then
   cp "$ROOT_DIR/Resources/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
 fi
 
+# Ad-hoc bundle sign so Info.plist and Resources are properly sealed on Apple Silicon
+codesign --force --deep --sign - "$BUNDLE_DIR" >/dev/null 2>&1 || true
+
 echo "Bundled: $BUNDLE_DIR"
 
 if [[ "$INSTALL" == true ]]; then

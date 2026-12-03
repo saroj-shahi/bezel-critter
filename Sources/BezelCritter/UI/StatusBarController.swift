@@ -288,7 +288,7 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
             keyEquivalent: ""
         )
         launchAtLoginItem.target = self
-        launchAtLoginItem.state = LaunchAtLoginManager.isEnabled ? .on : .off
+        launchAtLoginItem.state = LaunchAtLoginManager.shared.isEnabled ? .on : .off
         menu.addItem(launchAtLoginItem)
 
         let fullScreenItem = NSMenuItem(
@@ -390,6 +390,9 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
               let species = CritterSpecies(rawValue: raw) else { return }
         settings.species = species
         refresh()
+        if !settings.isPaused && !settings.isSnoozed {
+            onSummon()
+        }
     }
 
     @objc private func handleToggleRandomize() {
@@ -402,6 +405,9 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
               let style = CritterStyle(rawValue: raw) else { return }
         settings.style = style
         refresh()
+        if !settings.isPaused && !settings.isSnoozed {
+            onSummon()
+        }
     }
 
     @objc private func handleSelectSize(_ sender: NSMenuItem) {
@@ -409,6 +415,9 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
               let size = CritterSize(rawValue: raw) else { return }
         settings.size = size
         refresh()
+        if !settings.isPaused && !settings.isSnoozed {
+            onSummon()
+        }
     }
 
     @objc private func handleSelectDropReach(_ sender: NSMenuItem) {
@@ -416,6 +425,9 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
               let reach = DropReach(rawValue: raw) else { return }
         settings.dropReach = reach
         refresh()
+        if !settings.isPaused && !settings.isSnoozed {
+            onSummon()
+        }
     }
 
     @objc private func handleSelectFrequency(_ sender: NSMenuItem) {
@@ -446,8 +458,10 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func handleToggleLaunchAtLogin() {
-        let next = !LaunchAtLoginManager.isEnabled
-        LaunchAtLoginManager.setEnabled(next)
+        let next = !LaunchAtLoginManager.shared.isEnabled
+        LaunchAtLoginManager.shared.setEnabled(next) { [weak self] _ in
+            self?.refresh()
+        }
         refresh()
     }
 

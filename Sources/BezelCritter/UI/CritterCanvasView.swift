@@ -70,8 +70,9 @@ public final class CritterCanvasView: NSView {
             if let winFrame = ActiveWindowInspector.frontmostWindowFrame(),
                winFrame.intersects(screenFrame) {
                 cachedActiveWindowTopInOverlay = winFrame.maxY - overlayOrigin.y
-                cachedIsFullScreenApp = (winFrame.width >= screenFrame.width * 0.98)
-                    && (winFrame.height >= screenFrame.height * 0.98)
+                // Only treat as true native full-screen when the window covers the entire screen including the menu bar.
+                cachedIsFullScreenApp = (winFrame.width >= screenFrame.width - 2)
+                    && (winFrame.height >= screenFrame.height - 2)
             } else {
                 cachedActiveWindowTopInOverlay = nil
                 cachedIsFullScreenApp = false

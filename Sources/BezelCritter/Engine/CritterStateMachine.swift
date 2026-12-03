@@ -345,7 +345,9 @@ public final class CritterStateMachine {
             lateralVelocity = 0
             bankAngle = 0
             if !context.isPaused {
-                let nextWait = waitRemaining - dt
+                // Clamp waitRemaining immediately if the user switched to a faster frequency!
+                let clampedWait = min(waitRemaining, context.frequency.hiddenDurationRange.upperBound)
+                let nextWait = clampedWait - dt
                 if nextWait <= 0 {
                     pickNewAnchorOffset()
                     geckoDriftDirection = Bool.random() ? 1 : -1

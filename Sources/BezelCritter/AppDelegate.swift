@@ -9,6 +9,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBarController: StatusBarController?
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
+        terminateOtherInstances()
+
         guard let anchor = NotchGeometry.resolveCurrentAnchor(displayPreference: settings.displayPreference) else {
             return
         }
@@ -65,6 +67,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         )
 
         canvas.startAnimationLoop()
+        LaunchAtLoginManager.shared.refreshStatusAsync { [weak self] in
+            self?.statusBarController?.refresh()
+        }
     }
 
     public func applicationWillTerminate(_ notification: Notification) {
@@ -84,6 +89,20 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         let others = CritterSpecies.allCases.filter { $0 != settings.species }
         if let next = others.randomElement() {
             settings.species = next
+        }
+    }
+
+    private func terminateOtherInstances() {
+        let myPID = ProcessInfo.processInfo.processIdentifier
+        for app in NSWorkspace.shared.runningApplications {
+            guard app.processIdentifier != myPID else { continue }
+            let isSameApp = app.bundleIdentifier == Bundle.main.bundleIdentifier
+                || app.bundleIdentifier == "com.bezelcritter.app"
+                || app.localizedName == "Bezel Critter"
+                || app.executableURL?.lastPathComponent == "BezelCritter"
+            if isSameApp {
+                app.terminate()
+            }
         }
     }
 
