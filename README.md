@@ -8,7 +8,7 @@
 <p align="center"><strong>Tiny realistic creatures living inside your MacBook notch</strong></p>
 
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="Bezel Critter hero showcase showing a realistic golden-amber spider rappelling on silk and a hovering micro-robot emerging from a MacBook Pro camera notch." width="100%">
+  <img src="docs/screenshots/hero.png" alt="Bezel Critter running on a macOS desktop: a realistic golden-amber spider rappelling on silk from the MacBook notch toward an active code window, an emerald gecko clinging beside the notch, and the Bezel Critter menu bar dropdown." width="100%">
 </p>
 
 <p align="center">
@@ -52,6 +52,16 @@ Every so often, a procedurally animated spider, gecko, bat, moth, frog, micro-dr
     </td>
   </tr>
 </table>
+
+### See it in action
+
+<p align="center">
+  <img src="docs/screenshots/demo.gif" alt="Bezel Critter 11-second walkthrough: the Notch Spider rappelling on silk, reacting to a gentle haptic boop, startling back into the notch on a fast swipe, followed by the Emerald Gecko, Bioluminescent Hovering Robot, and Ivory Notch Moth." width="100%">
+  <br>
+  <sub>
+    11-second walkthrough · <a href="docs/screenshots/demo.mp4">Watch full 720p MP4 video</a>
+  </sub>
+</p>
 
 ### 7 Notch-Native Critters
 
