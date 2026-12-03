@@ -176,18 +176,18 @@ func drawDesktopScene(
         ctx.restoreGState()
     }
 
-    // 4. Optional Authentic macOS Status Bar Dropdown Menu (for hero.png!)
+    // 4. Optional Authentic macOS Status Bar Dropdown Menu + Cascading Critter Submenu (for hero.png!)
     if showMenuDropdown {
-        let mW: CGFloat = 290
-        let mH: CGFloat = 390
-        let mX = w - mW - 56
+        let mW: CGFloat = 296
+        let mH: CGFloat = 556
+        let mX = w - mW - 36
         let mY = h - menuBarH - mH - 8
         let mRect = CGRect(x: mX, y: mY, width: mW, height: mH)
         let mPath = CGPath(roundedRect: mRect, cornerWidth: 14, cornerHeight: 14, transform: nil)
 
         ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -14), blur: 32, color: NSColor(white: 0, alpha: 0.55).cgColor)
-        ctx.setFillColor(NSColor(srgbRed: 0.13, green: 0.145, blue: 0.185, alpha: 0.95).cgColor)
+        ctx.setShadow(offset: CGSize(width: 0, height: -14), blur: 34, color: NSColor(white: 0, alpha: 0.58).cgColor)
+        ctx.setFillColor(NSColor(srgbRed: 0.125, green: 0.14, blue: 0.18, alpha: 0.96).cgColor)
         ctx.addPath(mPath); ctx.fillPath()
         ctx.restoreGState()
 
@@ -200,40 +200,102 @@ func drawDesktopScene(
             ("Bezel Critter (Notch Spider)", false, false),
             ("---", false, false),
             ("Summon Critter Now", true, false),
-            ("Snooze  ▸", true, false),
+            ("Hide in Notch", true, false),
+            ("Snooze  ▸   15m · 1h · 3h", true, false),
+            ("Pause in Notch", true, false),
             ("---", false, false),
             ("Critter  ▸   Notch Spider", true, true),
             ("Style  ▸   Golden Amber", true, false),
             ("Size  ▸   Normal (1.0×)", true, false),
             ("Drop Reach  ▸   Normal", true, false),
-            ("Frequency  ▸   Relaxed (2–4 min)", true, false),
-            ("Visit Duration  ▸   Normal", true, false),
             ("---", false, false),
+            ("Frequency  ▸   Relaxed (2–4 min)", true, false),
+            ("Visit Duration  ▸   Normal (5–10s)", true, false),
+            ("Shyness  ▸   Normal", true, false),
+            ("Display  ▸   Notch Display (Auto)", true, false),
+            ("---", false, false),
+            ("✓  Launch at Login", true, false),
             ("✓  Auto-Hide in Full Screen", true, false),
             ("✓  Trackpad Haptic Boop", true, false),
-            ("Boops: 14", false, false)
+            ("---", false, false),
+            ("Boops: 14", false, false),
+            ("About Bezel Critter", true, false),
+            ("Check for Updates…", true, false),
+            ("Buy Me a Coffee", true, false)
         ]
 
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
-        var cy = mRect.maxY - 26
+        var cy = mRect.maxY - 24
+        var critterRowY: CGFloat = cy
         for (label, enabled, highlight) in items {
             if label == "---" {
                 ctx.setFillColor(NSColor(white: 1, alpha: 0.10).cgColor)
-                ctx.fill(CGRect(x: mX + 12, y: cy + 6, width: mW - 24, height: 1))
-                cy -= 12
+                ctx.fill(CGRect(x: mX + 12, y: cy + 5, width: mW - 24, height: 1))
+                cy -= 10
                 continue
             }
             if highlight {
-                let hi = CGPath(roundedRect: CGRect(x: mX + 6, y: cy - 5, width: mW - 12, height: 24), cornerWidth: 6, cornerHeight: 6, transform: nil)
-                ctx.setFillColor(NSColor(srgbRed: 0.96, green: 0.65, blue: 0.14, alpha: 0.24).cgColor)
+                critterRowY = cy
+                let hi = CGPath(roundedRect: CGRect(x: mX + 6, y: cy - 4, width: mW - 12, height: 22), cornerWidth: 6, cornerHeight: 6, transform: nil)
+                ctx.setFillColor(NSColor(srgbRed: 0.96, green: 0.65, blue: 0.14, alpha: 0.28).cgColor)
                 ctx.addPath(hi); ctx.fillPath()
             }
             NSAttributedString(string: label, attributes: [
-                .font: NSFont.systemFont(ofSize: 13.5, weight: highlight ? .semibold : .regular),
-                .foregroundColor: enabled ? NSColor(white: 0.95, alpha: 0.95) : NSColor(white: 0.62, alpha: 0.85)
-            ]).draw(at: CGPoint(x: mX + 16, y: cy))
-            cy -= 24.5
+                .font: NSFont.systemFont(ofSize: 13, weight: highlight ? .semibold : .regular),
+                .foregroundColor: enabled ? NSColor(white: 0.96, alpha: 0.95) : NSColor(white: 0.62, alpha: 0.85)
+            ]).draw(at: CGPoint(x: mX + 14, y: cy))
+            cy -= 22.0
+        }
+
+        // Cascading Critter Submenu opening to the left of the highlighted "Critter" row!
+        let subW: CGFloat = 205
+        let subH: CGFloat = 226
+        let subX = mX - subW - 6
+        let subY = critterRowY - subH + 22
+        let subRect = CGRect(x: subX, y: subY, width: subW, height: subH)
+        let subPath = CGPath(roundedRect: subRect, cornerWidth: 12, cornerHeight: 12, transform: nil)
+
+        ctx.saveGState()
+        ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: NSColor(white: 0, alpha: 0.52).cgColor)
+        ctx.setFillColor(NSColor(srgbRed: 0.135, green: 0.15, blue: 0.195, alpha: 0.97).cgColor)
+        ctx.addPath(subPath); ctx.fillPath()
+        ctx.restoreGState()
+
+        ctx.addPath(subPath)
+        ctx.setStrokeColor(NSColor(white: 1, alpha: 0.18).cgColor)
+        ctx.setLineWidth(1.2)
+        ctx.strokePath()
+
+        let subItems: [(String, Bool)] = [
+            ("✓  Notch Spider", true),
+            ("     Notch Gecko", false),
+            ("     Notch Bat", false),
+            ("     Notch Moth", false),
+            ("     Notch Frog", false),
+            ("     Hovering Robot", false),
+            ("     Notch Deity", false),
+            ("---", false),
+            ("✓  Randomize Each Visit", false)
+        ]
+        var sy = subRect.maxY - 24
+        for (sLabel, sHi) in subItems {
+            if sLabel == "---" {
+                ctx.setFillColor(NSColor(white: 1, alpha: 0.10).cgColor)
+                ctx.fill(CGRect(x: subX + 10, y: sy + 5, width: subW - 20, height: 1))
+                sy -= 10
+                continue
+            }
+            if sHi {
+                let hi = CGPath(roundedRect: CGRect(x: subX + 6, y: sy - 4, width: subW - 12, height: 22), cornerWidth: 6, cornerHeight: 6, transform: nil)
+                ctx.setFillColor(NSColor(srgbRed: 0.96, green: 0.65, blue: 0.14, alpha: 0.24).cgColor)
+                ctx.addPath(hi); ctx.fillPath()
+            }
+            NSAttributedString(string: sLabel, attributes: [
+                .font: NSFont.systemFont(ofSize: 13, weight: sHi ? .semibold : .regular),
+                .foregroundColor: NSColor(white: 0.96, alpha: 0.95)
+            ]).draw(at: CGPoint(x: subX + 12, y: sy))
+            sy -= 22.5
         }
         NSGraphicsContext.restoreGraphicsState()
     }
@@ -403,17 +465,71 @@ struct RenderMedia {
 
     ctx.restoreGState()
 
-    // Subtle bottom caption pill
-    drawCaptionPill(
-        in: ctx,
-        text: "Peek  ·  Inspect  ·  Boop for Haptic Tap  ·  Swipe to Startle",
-        accent: NSColor(srgbRed: 0.96, green: 0.65, blue: 0.14, alpha: 1),
-        centerX: size.width * 0.40,
-        y: 34
-    )
+    // Frosted glass 7-Critter Roster Dock along the bottom-left showing all 7 creatures at a glance!
+    let dockRect = CGRect(x: 112, y: 24, width: 1056, height: 116)
+    let dockPath = CGPath(roundedRect: dockRect, cornerWidth: 22, cornerHeight: 22, transform: nil)
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 28, color: NSColor(white: 0, alpha: 0.48).cgColor)
+    ctx.setFillColor(NSColor(srgbRed: 0.10, green: 0.12, blue: 0.16, alpha: 0.88).cgColor)
+    ctx.addPath(dockPath); ctx.fillPath()
+    ctx.restoreGState()
+    ctx.addPath(dockPath)
+    ctx.setStrokeColor(NSColor(white: 1, alpha: 0.16).cgColor)
+    ctx.setLineWidth(1.2)
+    ctx.strokePath()
+
+    let roster: [(CritterSpecies, String, CritterStyle)] = [
+        (.spider, "Spider", .amber),
+        (.gecko,  "Gecko",  .emerald),
+        (.bat,    "Bat",    .natural),
+        (.moth,   "Moth",   .ivory),
+        (.frog,   "Frog",   .emerald),
+        (.robot,  "Robot",  .bioluminescent),
+        (.deity,  "Deity",  .natural)
+    ]
+    let slotW = dockRect.width / CGFloat(roster.count)
+    for (idx, item) in roster.enumerated() {
+        let cx = dockRect.minX + slotW * (CGFloat(idx) + 0.5)
+        let cy = dockRect.minY + 68
+
+        ctx.saveGState()
+        ctx.translateBy(x: cx, y: cy)
+        ctx.scaleBy(x: 1.45, y: 1.45)
+        switch item.0 {
+        case .spider:
+            RealisticSpiderRenderer.draw(in: ctx, pose: .init(style: item.2, animationTime: 1.0, gaitPhase: 0, lookDirection: CGVector(dx: 0, dy: -1), headYaw: 0, boopCurlAmount: 0, isClimbingUp: false, isStartled: false))
+        case .gecko:
+            RealisticGeckoRenderer.draw(in: ctx, pose: .init(style: item.2, animationTime: 1.0, gaitPhase: 0.6, lookDirection: CGVector(dx: 0, dy: -1), headYaw: 0, isBlinking: false, isBooped: false, boopCurlAmount: 0, isMoving: false, isRetreating: false))
+        case .bat:
+            RealisticBatRenderer.draw(in: ctx, pose: .init(style: item.2, animationTime: 1.0, lookDirection: CGVector(dx: 0, dy: -1), headYaw: 0, cursorCuriosity: 0.75, isBlinking: false, isBooped: false, isStartled: false))
+        case .moth:
+            RealisticMothRenderer.draw(in: ctx, pose: .init(style: item.2, animationTime: 0.2, lookDirection: CGVector(dx: 0, dy: -1), headYaw: 0, bankAngle: 0, isBooped: false, isRetreating: false, isStartled: false))
+        case .frog:
+            RealisticFrogRenderer.draw(in: ctx, pose: .init(style: item.2, animationTime: 1.0, gaitPhase: 0, lookDirection: CGVector(dx: 0, dy: -1), headYaw: 0, isBlinking: false, isBooped: false, boopCurlAmount: 0, isMoving: false))
+        case .robot:
+            RealisticRobotRenderer.draw(in: ctx, pose: .init(style: item.2, animationTime: 1.0, lookDirection: CGVector(dx: 0, dy: -1), headYaw: 0, bankAngle: 0, isBlinking: false, isBooped: false, isRetreating: false, isStartled: false))
+        case .deity:
+            RealisticDeityRenderer.draw(in: ctx, pose: .init(style: item.2, animationTime: 1.0, lookDirection: CGVector(dx: 0, dy: -1), headYaw: 0, bankAngle: 0, isBlinking: false, isBooped: false, boopCurlAmount: 0))
+        }
+        ctx.restoreGState()
+
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+        let lbl = NSAttributedString(string: item.1, attributes: [
+            .font: brandFont(size: 13.5, bold: true),
+            .foregroundColor: NSColor(white: 0.88, alpha: 0.92)
+        ])
+        let lsz = lbl.size()
+        lbl.draw(at: CGPoint(x: cx - lsz.width / 2, y: dockRect.minY + 11))
+        NSGraphicsContext.restoreGraphicsState()
+    }
 
     savePNG(ctx, to: shotsDir.appendingPathComponent("hero.png"))
     print("Wrote docs/screenshots/hero.png")
+}
+
+if CommandLine.arguments.contains("--hero-only") {
+    return
 }
 
 // MARK: - 2. Render 11-second 30fps Demo Walkthrough Frames (1280x720)
