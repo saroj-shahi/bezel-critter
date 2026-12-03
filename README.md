@@ -90,6 +90,17 @@ Every so often, a procedurally animated spider, gecko, bat, moth, frog, micro-dr
 brew install --cask saroj-shahi/tap/bezel-critter
 ```
 
+Update or uninstall anytime:
+
+```bash
+brew upgrade --cask bezel-critter
+brew uninstall --cask bezel-critter   # add --zap to remove preferences too
+```
+
+### Download Directly
+
+Grab the latest `BezelCritter-<version>.zip` from [GitHub Releases](https://github.com/saroj-shahi/bezel-critter/releases/latest), unzip, and drag `BezelCritter.app` into `/Applications`.
+
 ### Build & Install Locally
 
 ```bash
@@ -105,14 +116,15 @@ open /Applications/BezelCritter.app
 
 ## Privacy
 
-Everything stays on your Mac. Bezel Critter makes **zero network calls**, collects zero analytics, and requests zero special macOS permissions. Full details in [PRIVACY.md](PRIVACY.md).
+Everything stays on your Mac. Bezel Critter makes **zero background network calls**, collects zero analytics, and requests zero special macOS permissions. The only network request happens if you manually click **Check for Updates…** in the menu bar to check GitHub Releases. Full details in [PRIVACY.md](PRIVACY.md).
 
 ## Develop
 
 ```bash
-./build.sh           # build build/BezelCritter.app (--install copies to /Applications)
-swift test           # run the full XCTest suite
-swift run            # run directly from SwiftPM during development
+./build.sh                                               # build build/BezelCritter.app (--install copies to /Applications)
+swift test                                               # run the full XCTest suite
+swift run                                                # run directly from SwiftPM during development
+build/BezelCritter.app/Contents/MacOS/BezelCritter --demo # run the 14-second choreographed notch showcase
 ```
 
 <details>
@@ -120,16 +132,16 @@ swift run            # run directly from SwiftPM during development
 
 | Folder | What's inside |
 | :--- | :--- |
-| `Sources/BezelCritter/Models/` | Persistent `UserDefaults` settings, species, styles, timing & focus options |
-| `Sources/BezelCritter/Geometry/` | Exact hardware notch geometry (`NSScreen`) and active window bounds |
-| `Sources/BezelCritter/Engine/` | Spring-damped state machine, pendulum silk physics, swipe & boop detection |
+| `Sources/BezelCritter/Models/` | Persistent `UserDefaults` settings, species, styles, timing, focus options & `LaunchAtLoginManager` |
+| `Sources/BezelCritter/Geometry/` | Exact hardware notch geometry (`NSScreen`), multi-monitor selection & active window bounds |
+| `Sources/BezelCritter/Engine/` | Spring-damped state machine, pendulum silk physics, anticipation flinch, swipe & boop detection |
 | `Sources/BezelCritter/Rendering/` | Procedural CoreGraphics renderers for all 7 critters + menu bar template icons |
-| `Sources/BezelCritter/UI/` | Transparent floating `NSPanel`, 60fps canvas view, and status bar menu |
+| `Sources/BezelCritter/UI/` | Transparent floating `NSPanel`, 60fps canvas view, status bar menu & About/Updates controller |
 | `Resources/` | `Info.plist` and compiled multi-resolution `AppIcon.icns` |
 | `branding/` | Brand guide (`BRAND.md`), icons, adaptive lockups, palette & social card |
-| `scripts/` | `render_brand.swift`, `release.sh`, `build-app.sh` |
+| `scripts/` | `render_brand.swift`, `render_media.swift`, `release.sh`, `build-app.sh` |
 
-**Making a release:** bump `CFBundleShortVersionString` in `Resources/Info.plist`, commit and push to `main`, then run `scripts/release.sh --publish` to build `build/release/BezelCritter-<version>.zip` + `.sha256` and publish the GitHub release.
+**Making a release:** bump `CFBundleShortVersionString` in `Resources/Info.plist`, commit and push to `main`, then run `scripts/release.sh --publish` (supports optional `SIGN_IDENTITY` and `NOTARY_PROFILE` env vars for Developer ID signing and notarization) to build `build/release/BezelCritter-<version>.zip` + `.sha256` and publish the GitHub release.
 
 See [`docs/CODEMAP.md`](docs/CODEMAP.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -139,7 +151,7 @@ See [`docs/CODEMAP.md`](docs/CODEMAP.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 <img src="branding/png/icon-256.png" alt="Bezel Critter app icon" width="96" align="left">
 
-The mark is **The Obsidian Peek**: a precision-milled matte **Space Black** camera notch framed by warm **Porcelain Ivory** ceramic, with glossy sapphire-amber jumping-spider eyes and four velvety paws resting over the lip.
+The mark is **The Obsidian Peek**: a precision-milled matte **Space Black** camera notch framed by warm **Porcelain Ivory** ceramic, with glossy sapphire-amber jumping-spider eyes and four velvety paws resting over the lip. The wordmark is set in **Tomato Grotesk** with a **Champagne Gold → Optical Amber** gradient on *Critter*.
 
 <br clear="left">
 
