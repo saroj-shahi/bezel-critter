@@ -36,6 +36,9 @@ public struct CritterUpdateContext: Sendable {
     public let activeWindowTopInOverlay: CGFloat?
     public let species: CritterSpecies
     public let frequency: ActivityFrequency
+    public let visitDuration: VisitDuration
+    public let dropReach: DropReach
+    public let scaleFactor: CGFloat
     public let shyness: ShynessLevel
     public let isPaused: Bool
 
@@ -45,6 +48,9 @@ public struct CritterUpdateContext: Sendable {
         activeWindowTopInOverlay: CGFloat?,
         species: CritterSpecies,
         frequency: ActivityFrequency,
+        visitDuration: VisitDuration = .normal,
+        dropReach: DropReach = .normal,
+        scaleFactor: CGFloat = 1.0,
         shyness: ShynessLevel,
         isPaused: Bool
     ) {
@@ -53,6 +59,9 @@ public struct CritterUpdateContext: Sendable {
         self.activeWindowTopInOverlay = activeWindowTopInOverlay
         self.species = species
         self.frequency = frequency
+        self.visitDuration = visitDuration
+        self.dropReach = dropReach
+        self.scaleFactor = scaleFactor
         self.shyness = shyness
         self.isPaused = isPaused
     }
@@ -117,11 +126,15 @@ public final class CritterStateMachine {
     /// Triggered when the user boops the critter.
     public var onBoop: (() -> Void)?
 
+    /// Triggered when a visit ends and the critter returns to `.hidden`.
+    public var onVisitEnded: (() -> Void)?
+
     private var previousCursor: CGPoint?
     private var blinkCooldown: TimeInterval = 3.2
     private var blinkDurationRemaining: TimeInterval = 0
     private var boopCooldown: TimeInterval = 0
     private var lastSpecies: CritterSpecies = .spider
+    private var lastScaleFactor: CGFloat = 1.0
     private var geckoDriftDirection: CGFloat = 1
     private var settledDepth: CGFloat = 0
 
@@ -188,7 +201,7 @@ public final class CritterStateMachine {
     /// Hitbox for gentle boops (overlay local coordinates).
     public var boopHitboxInOverlay: CGRect {
         let center = critterCenterInOverlay
-        let size = Self.critterSpriteSize + Self.boopHitboxPadding * 2
+        let size = Self.critterSpriteSize * lastScaleFactor + Self.boopHitboxPadding * 2
         return CGRect(
             x: center.x - size / 2,
             y: center.y - size / 2,
@@ -207,12 +220,12 @@ public final class CritterStateMachine {
     }
 
     /// Manually summon the critter right away from the menu bar.
-    public func summonNow(species: CritterSpecies? = nil) {
+    public func summonNow(species: CritterSpecies? = nil, dropReach: DropReach = .normal) {
         if let species {
             lastSpecies = species
         }
         pickNewAnchorOffset()
-        let target = computeTargetDepth(cursorY: nil, activeWindowTopY: nil)
+        let target = computeTargetDepth(cursorY: nil, activeWindowTopY: nil, dropReach: dropReach)
         settledDepth = target
         swayAngle = 0
         swayVelocity = CGFloat.random(in: -0.28...0.28)
@@ -277,6 +290,7 @@ public final class CritterStateMachine {
     public func step(context: CritterUpdateContext) {
         let dt = min(max(context.deltaTime, 0.001), 0.1)
         lastSpecies = context.species
+        lastScaleFactor = context.scaleFactor
         animationTime += dt
         if boopCooldown > 0 {
             boopCooldown = max(0, boopCooldown - dt)
@@ -367,7 +381,8 @@ public final class CritterStateMachine {
                     if willDescend {
                         let target = computeTargetDepth(
                             cursorY: context.cursorInOverlay.y,
-                            activeWindowTopY: context.activeWindowTopInOverlay
+                            activeWindowTopY: context.activeWindowTopInOverlay,
+                            dropReach: context.dropReach
                         )
                         settledDepth = target
                         state = .descending(targetDepth: target, pauseRemaining: 0)
@@ -404,7 +419,7 @@ public final class CritterStateMachine {
                     depth = targetDepth
                     verticalVelocity = 0
                     settledDepth = targetDepth
-                    state = .inspecting(holdRemaining: Double.random(in: 5.5...11.0))
+                    state = .inspecting(holdRemaining: Double.random(in: context.visitDuration.inspectingDurationRange))
                 }
             } else {
                 // Spider, Gecko & Frog: natural bursty locomotion with smooth ease-out deceleration
@@ -432,7 +447,7 @@ public final class CritterStateMachine {
                     }
                     verticalVelocity = 0
                     settledDepth = targetDepth
-                    state = .inspecting(holdRemaining: Double.random(in: 5.0...10.5))
+                    state = .inspecting(holdRemaining: Double.random(in: context.visitDuration.inspectingDurationRange))
                 } else if remaining > 24 && Double.random(in: 0...1) < dt * 0.78 {
                     if context.species == .spider {
                         silkBounceVelocity += min(36, verticalVelocity * 0.28)
@@ -527,6 +542,7 @@ public final class CritterStateMachine {
                 let range = context.frequency.hiddenDurationRange
                 let wait = Double.random(in: range)
                 state = .hidden(waitRemaining: wait)
+                onVisitEnded?()
             }
         }
     }
@@ -538,31 +554,42 @@ public final class CritterStateMachine {
         anchorXOffset = CGFloat.random(in: -halfSpan...halfSpan)
     }
 
-    private func computeTargetDepth(cursorY: CGFloat?, activeWindowTopY: CGFloat?) -> CGFloat {
+    private func computeTargetDepth(
+        cursorY: CGFloat?,
+        activeWindowTopY: CGFloat?,
+        dropReach: DropReach = .normal
+    ) -> CGFloat {
         // Bats hang upside-down right beneath the notch lip.
         if lastSpecies.isNotchHanger {
-            return CGFloat.random(in: 36...46)
+            return dropReach == .peekOnly ? CGFloat.random(in: 24...32) : CGFloat.random(in: 36...46)
         }
 
-        let maxAllowed = max(80, anchor.notchBottomYInOverlay - 54)
-        var candidates: [CGFloat] = [CGFloat.random(in: 85...min(195, maxAllowed))]
+        let reachRange = dropReach.depthRange
+        let maxAllowed = min(reachRange.upperBound, max(60, anchor.notchBottomYInOverlay - 54))
+        let minAllowed = min(reachRange.lowerBound, maxAllowed)
+
+        if dropReach == .peekOnly {
+            return CGFloat.random(in: minAllowed...maxAllowed)
+        }
+
+        var candidates: [CGFloat] = [CGFloat.random(in: minAllowed...maxAllowed)]
 
         if let cursorY {
             let cursorDepth = anchor.notchBottomYInOverlay - cursorY
-            if cursorDepth >= 48 && cursorDepth <= maxAllowed {
-                candidates.append(max(60, cursorDepth - 28))
+            if cursorDepth >= minAllowed && cursorDepth <= maxAllowed {
+                candidates.append(max(minAllowed, cursorDepth - 28))
             }
         }
 
         if let activeWindowTopY {
             let windowDepth = anchor.notchBottomYInOverlay - activeWindowTopY
-            if windowDepth >= 42 && windowDepth <= maxAllowed {
-                candidates.append(windowDepth + 16)
+            if windowDepth >= minAllowed && windowDepth <= maxAllowed {
+                candidates.append(min(maxAllowed, windowDepth + 16))
             }
         }
 
-        let chosen = candidates.randomElement() ?? 115
-        return min(max(60, chosen), maxAllowed)
+        let chosen = candidates.randomElement() ?? minAllowed
+        return min(max(minAllowed, chosen), maxAllowed)
     }
 
     private func updateCursorMetrics(cursor: CGPoint, dt: TimeInterval) {

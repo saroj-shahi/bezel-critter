@@ -18,6 +18,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         machine.onBoop = { [weak self] in
             self?.handleBoop()
         }
+        machine.onVisitEnded = { [weak self] in
+            self?.handleVisitEnded()
+        }
         self.stateMachine = machine
 
         let window = CritterOverlayWindow(contentRect: anchor.overlayFrameInScreen)
@@ -37,7 +40,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             settings: settings,
             onSummon: { [weak self] in
                 guard let self else { return }
-                self.stateMachine?.summonNow(species: self.settings.species)
+                self.settings.clearSnooze()
+                self.stateMachine?.summonNow(
+                    species: self.settings.species,
+                    dropReach: self.settings.dropReach
+                )
             },
             onHide: { [weak self] in
                 self?.stateMachine?.hideNow()
@@ -69,6 +76,14 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
         }
         statusBarController?.refresh()
+    }
+
+    private func handleVisitEnded() {
+        guard settings.randomizeSpecies else { return }
+        let others = CritterSpecies.allCases.filter { $0 != settings.species }
+        if let next = others.randomElement() {
+            settings.species = next
+        }
     }
 
     @objc private func handleScreenParametersChanged() {

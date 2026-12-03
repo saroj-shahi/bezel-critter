@@ -10,6 +10,7 @@ public final class CritterCanvasView: NSView {
     private var lastTickDate: Date?
     private var lastWindowPollDate: Date = .distantPast
     private var cachedActiveWindowTopInOverlay: CGFloat?
+    private var cachedIsFullScreenApp: Bool = false
     private var hadVisibleContentLastFrame: Bool = false
 
     public init(frame: CGRect, stateMachine: CritterStateMachine, settings: CritterSettings) {
@@ -62,16 +63,24 @@ public final class CritterCanvasView: NSView {
             y: mouseScreen.y - overlayOrigin.y
         )
 
-        // Poll active window top edge at ~2Hz to keep CPU usage minimal.
+        // Poll active window top edge & full-screen state at ~2Hz to keep CPU usage minimal.
         if now.timeIntervalSince(lastWindowPollDate) >= 0.5 {
             lastWindowPollDate = now
+            let screenFrame = stateMachine.anchor.screenFrame
             if let winFrame = ActiveWindowInspector.frontmostWindowFrame(),
-               winFrame.intersects(stateMachine.anchor.screenFrame) {
+               winFrame.intersects(screenFrame) {
                 cachedActiveWindowTopInOverlay = winFrame.maxY - overlayOrigin.y
+                cachedIsFullScreenApp = (winFrame.width >= screenFrame.width * 0.98)
+                    && (winFrame.height >= screenFrame.height * 0.98)
             } else {
                 cachedActiveWindowTopInOverlay = nil
+                cachedIsFullScreenApp = false
             }
         }
+
+        let effectivePaused = settings.isPaused
+            || settings.isSnoozed
+            || (settings.autoHideInFullScreen && cachedIsFullScreenApp)
 
         let context = CritterUpdateContext(
             deltaTime: dt,
@@ -79,8 +88,11 @@ public final class CritterCanvasView: NSView {
             activeWindowTopInOverlay: cachedActiveWindowTopInOverlay,
             species: settings.species,
             frequency: settings.frequency,
+            visitDuration: settings.visitDuration,
+            dropReach: settings.dropReach,
+            scaleFactor: settings.size.scaleFactor,
             shyness: settings.shyness,
-            isPaused: settings.isPaused
+            isPaused: effectivePaused
         )
 
         stateMachine.step(context: context)
@@ -156,11 +168,13 @@ public final class CritterCanvasView: NSView {
                 isMoving = false
             }
 
+            let scale = settings.size.scaleFactor
+
             // Draw realistic curved gossamer silk thread for the spider
             if species == .spider && stateMachine.depth > 2 {
                 let spinneretOffset = CGPoint(
-                    x: center.x - sin(stateMachine.swayAngle * 0.65) * 13.5,
-                    y: center.y + cos(stateMachine.swayAngle * 0.65) * 13.5
+                    x: center.x - sin(stateMachine.swayAngle * 0.65) * 13.5 * scale,
+                    y: center.y + cos(stateMachine.swayAngle * 0.65) * 13.5 * scale
                 )
                 drawRealisticSilkThread(
                     in: context,
@@ -174,6 +188,9 @@ public final class CritterCanvasView: NSView {
 
             context.saveGState()
             context.translateBy(x: center.x, y: center.y)
+            if scale != 1.0 {
+                context.scaleBy(x: scale, y: scale)
+            }
 
             switch species {
             case .spider:

@@ -4,6 +4,7 @@ import AppKit
 public final class StatusBarController: NSObject, NSMenuDelegate {
     private let statusItem: NSStatusItem
     private let settings: CritterSettings
+    private let aboutController = AboutAndUpdateController()
     private let onSummon: () -> Void
     private let onHide: () -> Void
 
@@ -27,6 +28,10 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
         rebuildMenu()
     }
 
+    public func menuNeedsUpdate(_ menu: NSMenu) {
+        populate(menu)
+    }
+
     private func updateIcon() {
         if let button = statusItem.button {
             button.image = PixelArt.makeMenuBarIcon(species: settings.species)
@@ -37,12 +42,24 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
     private func rebuildMenu() {
         let menu = NSMenu()
         menu.delegate = self
+        populate(menu)
+        statusItem.menu = menu
+    }
 
-        let titleItem = NSMenuItem(
-            title: "Bezel Critter (\(settings.species.displayName))",
-            action: nil,
-            keyEquivalent: ""
-        )
+    private func populate(_ menu: NSMenu) {
+        menu.removeAllItems()
+
+        let headerTitle: String
+        if let snoozeDate = settings.snoozeUntil {
+            let mins = max(1, Int(ceil(snoozeDate.timeIntervalSinceNow / 60.0)))
+            headerTitle = "Bezel Critter — Snoozed (\(mins)m left)"
+        } else if settings.isPaused {
+            headerTitle = "Bezel Critter — Paused"
+        } else {
+            headerTitle = "Bezel Critter (\(settings.species.displayName))"
+        }
+
+        let titleItem = NSMenuItem(title: headerTitle, action: nil, keyEquivalent: "")
         titleItem.isEnabled = false
         menu.addItem(titleItem)
         menu.addItem(.separator())
@@ -63,6 +80,33 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
         hideItem.target = self
         menu.addItem(hideItem)
 
+        // Snooze submenu
+        let snoozeMenu = NSMenu()
+        let snoozeDurations: [(String, TimeInterval)] = [
+            ("For 15 Minutes", 15 * 60),
+            ("For 1 Hour", 60 * 60),
+            ("For 3 Hours", 3 * 60 * 60)
+        ]
+        for (label, seconds) in snoozeDurations {
+            let item = NSMenuItem(title: label, action: #selector(handleSnooze(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = seconds
+            snoozeMenu.addItem(item)
+        }
+        if settings.isSnoozed {
+            snoozeMenu.addItem(.separator())
+            let cancelItem = NSMenuItem(title: "Resume Now", action: #selector(handleCancelSnooze), keyEquivalent: "")
+            cancelItem.target = self
+            snoozeMenu.addItem(cancelItem)
+        }
+        let snoozeParent = NSMenuItem(
+            title: settings.isSnoozed ? "Snooze (Active)" : "Snooze",
+            action: nil,
+            keyEquivalent: ""
+        )
+        snoozeParent.submenu = snoozeMenu
+        menu.addItem(snoozeParent)
+
         let pauseItem = NSMenuItem(
             title: settings.isPaused ? "Resume Peeking" : "Pause in Notch",
             action: #selector(handleTogglePause),
@@ -74,7 +118,7 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        // Species submenu
+        // Critter species submenu + Randomize toggle
         let speciesMenu = NSMenu()
         for species in CritterSpecies.allCases {
             let item = NSMenuItem(
@@ -87,11 +131,21 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
             item.state = (settings.species == species) ? .on : .off
             speciesMenu.addItem(item)
         }
+        speciesMenu.addItem(.separator())
+        let randomItem = NSMenuItem(
+            title: "Randomize Each Visit",
+            action: #selector(handleToggleRandomize),
+            keyEquivalent: ""
+        )
+        randomItem.target = self
+        randomItem.state = settings.randomizeSpecies ? .on : .off
+        speciesMenu.addItem(randomItem)
+
         let speciesParent = NSMenuItem(title: "Critter", action: nil, keyEquivalent: "")
         speciesParent.submenu = speciesMenu
         menu.addItem(speciesParent)
 
-        // Style / Coat submenu (including high-contrast dark-background styles)
+        // Style / Coat submenu
         let styleMenu = NSMenu()
         for style in CritterStyle.allCases {
             let item = NSMenuItem(
@@ -108,7 +162,43 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
         styleParent.submenu = styleMenu
         menu.addItem(styleParent)
 
-        // Curiosity / Frequency submenu
+        // Size submenu
+        let sizeMenu = NSMenu()
+        for size in CritterSize.allCases {
+            let item = NSMenuItem(
+                title: size.displayName,
+                action: #selector(handleSelectSize(_:)),
+                keyEquivalent: ""
+            )
+            item.target = self
+            item.representedObject = size.rawValue
+            item.state = (settings.size == size) ? .on : .off
+            sizeMenu.addItem(item)
+        }
+        let sizeParent = NSMenuItem(title: "Size", action: nil, keyEquivalent: "")
+        sizeParent.submenu = sizeMenu
+        menu.addItem(sizeParent)
+
+        // Drop Reach submenu
+        let reachMenu = NSMenu()
+        for reach in DropReach.allCases {
+            let item = NSMenuItem(
+                title: reach.displayName,
+                action: #selector(handleSelectDropReach(_:)),
+                keyEquivalent: ""
+            )
+            item.target = self
+            item.representedObject = reach.rawValue
+            item.state = (settings.dropReach == reach) ? .on : .off
+            reachMenu.addItem(item)
+        }
+        let reachParent = NSMenuItem(title: "Drop Reach", action: nil, keyEquivalent: "")
+        reachParent.submenu = reachMenu
+        menu.addItem(reachParent)
+
+        menu.addItem(.separator())
+
+        // Appearance Frequency submenu
         let freqMenu = NSMenu()
         for freq in ActivityFrequency.allCases {
             let item = NSMenuItem(
@@ -121,9 +211,26 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
             item.state = (settings.frequency == freq) ? .on : .off
             freqMenu.addItem(item)
         }
-        let freqParent = NSMenuItem(title: "Curiosity", action: nil, keyEquivalent: "")
+        let freqParent = NSMenuItem(title: "Frequency", action: nil, keyEquivalent: "")
         freqParent.submenu = freqMenu
         menu.addItem(freqParent)
+
+        // Visit Duration submenu
+        let durationMenu = NSMenu()
+        for duration in VisitDuration.allCases {
+            let item = NSMenuItem(
+                title: duration.displayName,
+                action: #selector(handleSelectDuration(_:)),
+                keyEquivalent: ""
+            )
+            item.target = self
+            item.representedObject = duration.rawValue
+            item.state = (settings.visitDuration == duration) ? .on : .off
+            durationMenu.addItem(item)
+        }
+        let durationParent = NSMenuItem(title: "Visit Duration", action: nil, keyEquivalent: "")
+        durationParent.submenu = durationMenu
+        menu.addItem(durationParent)
 
         // Shyness submenu
         let shyMenu = NSMenu()
@@ -141,6 +248,17 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
         let shyParent = NSMenuItem(title: "Shyness", action: nil, keyEquivalent: "")
         shyParent.submenu = shyMenu
         menu.addItem(shyParent)
+
+        menu.addItem(.separator())
+
+        let fullScreenItem = NSMenuItem(
+            title: "Auto-Hide in Full Screen",
+            action: #selector(handleToggleFullScreenHide),
+            keyEquivalent: ""
+        )
+        fullScreenItem.target = self
+        fullScreenItem.state = settings.autoHideInFullScreen ? .on : .off
+        menu.addItem(fullScreenItem)
 
         let hapticItem = NSMenuItem(
             title: "Trackpad Haptic Boop",
@@ -161,6 +279,34 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
         boopsItem.isEnabled = false
         menu.addItem(boopsItem)
 
+        menu.addItem(.separator())
+
+        let aboutItem = NSMenuItem(
+            title: "About Bezel Critter",
+            action: #selector(handleAbout),
+            keyEquivalent: ""
+        )
+        aboutItem.target = self
+        menu.addItem(aboutItem)
+
+        let updateItem = NSMenuItem(
+            title: "Check for Updates…",
+            action: #selector(handleCheckUpdates),
+            keyEquivalent: ""
+        )
+        updateItem.target = self
+        menu.addItem(updateItem)
+
+        let coffeeItem = NSMenuItem(
+            title: "Buy Me a Coffee",
+            action: #selector(handleBuyMeACoffee),
+            keyEquivalent: ""
+        )
+        coffeeItem.target = self
+        menu.addItem(coffeeItem)
+
+        menu.addItem(.separator())
+
         let quitItem = NSMenuItem(
             title: "Quit Bezel Critter",
             action: #selector(handleQuit),
@@ -168,19 +314,30 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
         )
         quitItem.target = self
         menu.addItem(quitItem)
-
-        statusItem.menu = menu
     }
 
     @objc private func handleSummon() {
         if settings.isPaused {
             settings.isPaused = false
         }
+        settings.clearSnooze()
         onSummon()
     }
 
     @objc private func handleHide() {
         onHide()
+    }
+
+    @objc private func handleSnooze(_ sender: NSMenuItem) {
+        guard let seconds = sender.representedObject as? TimeInterval else { return }
+        settings.snooze(for: seconds)
+        onHide()
+        refresh()
+    }
+
+    @objc private func handleCancelSnooze() {
+        settings.clearSnooze()
+        refresh()
     }
 
     @objc private func handleTogglePause() {
@@ -195,10 +352,29 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
         refresh()
     }
 
+    @objc private func handleToggleRandomize() {
+        settings.randomizeSpecies.toggle()
+        refresh()
+    }
+
     @objc private func handleSelectStyle(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String,
               let style = CritterStyle(rawValue: raw) else { return }
         settings.style = style
+        refresh()
+    }
+
+    @objc private func handleSelectSize(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let size = CritterSize(rawValue: raw) else { return }
+        settings.size = size
+        refresh()
+    }
+
+    @objc private func handleSelectDropReach(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let reach = DropReach(rawValue: raw) else { return }
+        settings.dropReach = reach
         refresh()
     }
 
@@ -209,6 +385,13 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
         refresh()
     }
 
+    @objc private func handleSelectDuration(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let duration = VisitDuration(rawValue: raw) else { return }
+        settings.visitDuration = duration
+        refresh()
+    }
+
     @objc private func handleSelectShyness(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String,
               let shyness = ShynessLevel(rawValue: raw) else { return }
@@ -216,9 +399,26 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
         refresh()
     }
 
+    @objc private func handleToggleFullScreenHide() {
+        settings.autoHideInFullScreen.toggle()
+        refresh()
+    }
+
     @objc private func handleToggleHaptics() {
         settings.hapticsEnabled.toggle()
         refresh()
+    }
+
+    @objc private func handleAbout() {
+        aboutController.showAbout()
+    }
+
+    @objc private func handleCheckUpdates() {
+        aboutController.checkForUpdates()
+    }
+
+    @objc private func handleBuyMeACoffee() {
+        aboutController.openBuyMeACoffee()
     }
 
     @objc private func handleQuit() {

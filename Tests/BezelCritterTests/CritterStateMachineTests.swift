@@ -152,4 +152,49 @@ final class CritterStateMachineTests: XCTestCase {
         XCTAssertTrue(CritterSpecies.frog.isGlassClimber)
         XCTAssertTrue(CritterSpecies.gecko.isGlassClimber)
     }
+
+    func testDropReachAndVisitEndedCallback() {
+        let anchor = makeNotchedAnchor()
+        let sm = CritterStateMachine(anchor: anchor, initialWait: 30)
+        var visitEndedCount = 0
+        sm.onVisitEnded = { visitEndedCount += 1 }
+
+        sm.summonNow(species: .spider, dropReach: .peekOnly)
+        if case .descending(let targetDepth, _) = sm.state {
+            XCTAssertLessThanOrEqual(targetDepth, 40)
+        } else {
+            XCTFail("Expected descending state with peekOnly reach")
+        }
+
+        sm.hideNow()
+        for _ in 0..<120 {
+            sm.step(context: CritterUpdateContext(
+                deltaTime: 1.0 / 60.0,
+                cursorInOverlay: .zero,
+                activeWindowTopInOverlay: nil,
+                species: .spider,
+                frequency: .veryRare,
+                visitDuration: .brief,
+                dropReach: .peekOnly,
+                scaleFactor: 0.75,
+                shyness: .normal,
+                isPaused: false
+            ))
+        }
+
+        XCTAssertEqual(visitEndedCount, 1)
+        if case .hidden(let waitRemaining) = sm.state {
+            XCTAssertGreaterThanOrEqual(waitRemaining, 850)
+        } else {
+            XCTFail("Expected hidden state with long veryRare wait, got \(sm.state)")
+        }
+    }
+
+    func testSemanticVersionComparison() {
+        XCTAssertTrue(AboutAndUpdateController.isVersion("1.1.0", newerThan: "1.0.0"))
+        XCTAssertTrue(AboutAndUpdateController.isVersion("2.0.0", newerThan: "1.9.9"))
+        XCTAssertTrue(AboutAndUpdateController.isVersion("1.0.1", newerThan: "1.0.0"))
+        XCTAssertFalse(AboutAndUpdateController.isVersion("1.0.0", newerThan: "1.0.0"))
+        XCTAssertFalse(AboutAndUpdateController.isVersion("0.9.9", newerThan: "1.0.0"))
+    }
 }

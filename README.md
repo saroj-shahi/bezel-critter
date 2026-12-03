@@ -1,46 +1,154 @@
 <p align="center">
-  <img src="Assets/HeroBanner.png" alt="Bezel Critter — Notch Spider and Gecko for macOS" width="840" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="branding/png/lockup-dark.png">
+    <img src="branding/png/lockup-light.png" alt="Bezel Critter" width="480">
+  </picture>
 </p>
 
-# Bezel Critter (Notch Spider / Gecko)
+<p align="center"><strong>Tiny realistic creatures living inside your MacBook notch</strong></p>
 
-A tiny realistic spider or gecko that lives hidden inside your MacBook's notch. Every so often it creeps out and drops down on a gossamer silk thread (or clings to the glass) to inspect your cursor or active window, scuttling rapidly back into the notch if you swipe your mouse near it — or letting you gently **boop** it for a crisp trackpad haptic tap.
+<p align="center">
+  <img src="docs/screenshots/hero.png" alt="Bezel Critter hero showcase showing a realistic golden-amber spider rappelling on silk and a hovering micro-robot emerging from a MacBook Pro camera notch." width="100%">
+</p>
 
-## Features
+<p align="center">
+  <a href="#install">
+    <img src="https://img.shields.io/badge/Build-from_Source-F5A623?style=for-the-badge&logo=apple&logoColor=0E1014&labelColor=141824" alt="Build Bezel Critter for macOS" height="44">
+  </a>
+  <br>
+  <sub>Free and open source (GPL-3.0) · macOS 13 Ventura or later · Zero permissions required ·
+  <a href="https://github.com/saroj-shahi/bezel-critter/releases/latest">release notes</a></sub>
+</p>
 
-- **Notch-aware positioning**: Uses `NSScreen.auxiliaryTopLeftArea` and `safeAreaInsets` to emerge directly from inside the hardware notch (with automatic fallback to the top-center bezel on non-notched displays).
-- **Realistic procedural anatomy & cast shadows**:
-  - **Notch Spider**: Articulated 8-legged jumping spider with 3-segment tapered chitin legs, twitching pedipalps, shaded cephalothorax & abdomen with dorsal chevrons, glossy black bead eyes with specular reflections, elastic curved gossamer silk with traveling light shimmer, and a soft floating drop shadow.
-  - **Notch Gecko**: Articulated day/house gecko clinging to the glass with S-wave spine undulation, alternating diagonal lizard gait, fanned 5-toe adhesive pads, mottled sage-emerald skin, subtle breathing, golden slit-pupil eyes with realistic blinks, and a quick tongue flick when booped.
-- **Zero-permission cursor & window awareness**: Watches cursor velocity to distinguish a fast startle swipe from a gentle boop, turns its head subtly toward your cursor, and peeks near your active window's title bar.
-- **Trackpad haptic boop**: Gently click the critter for a crisp `NSHapticFeedbackManager` tap, subtle glass ripple, defensive crouch/bounce, and a lifetime boop counter.
-- **Click-through menu-bar accessory**: Runs quietly in the menu bar (`LSUIElement = true`) without stealing focus or blocking clicks anywhere else on screen.
+<p align="center">
+  <a href="https://github.com/saroj-shahi/bezel-critter/releases/latest"><img src="https://img.shields.io/github/v/release/saroj-shahi/bezel-critter?style=flat-square&color=F5A623&labelColor=141824" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/saroj-shahi/bezel-critter?style=flat-square&color=42C46F&labelColor=141824" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/macOS-13%2B-44FAFF?style=flat-square&logo=apple&logoColor=0E1014&labelColor=141824" alt="macOS 13 or later">
+  <a href="https://github.com/saroj-shahi/bezel-critter/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/saroj-shahi/bezel-critter/ci.yml?branch=main&style=flat-square&label=tests&labelColor=141824" alt="Tests"></a>
+  <a href="https://buymeacoffee.com/sarojshahi"><img src="https://img.shields.io/badge/Buy_me_a_coffee-support-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=141824&labelColor=F5F7FF" alt="Buy me a coffee to support Bezel Critter"></a>
+</p>
 
-## Build & Run
+---
+
+## Meet Bezel Critter
+
+Your MacBook has a black cutout sitting at the top of the screen all day. **Bezel Critter** turns it into a tiny, quiet terrarium.
+
+Every so often, a procedurally animated spider, gecko, bat, moth, frog, micro-drone, or pocket deity peeks out from inside the notch to inspect your cursor or active window—scuttling back inside if you swipe near it, or rewarding a gentle click with a crisp **trackpad haptic boop**.
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <strong>1. Peek</strong><br>
+      Emerges directly from your MacBook's hardware notch using <code>NSScreen.safeAreaInsets</code> and <code>auxiliaryTopLeftArea</code> (with automatic fallback on non-notched displays).
+    </td>
+    <td width="33%" valign="top">
+      <strong>2. Inspect</strong><br>
+      Spring-damped physics, cast screen shadows, cursor-tracking eyes, and zero-permission active-window awareness—never steals focus or blocks clicks elsewhere.
+    </td>
+    <td width="33%" valign="top">
+      <strong>3. Boop (or Swipe)</strong><br>
+      Gently click the critter for a tactile <code>NSHapticFeedbackManager</code> tap and glass ripple, or flick your mouse nearby to startle it right back into the notch.
+    </td>
+  </tr>
+</table>
+
+### 7 Notch-Native Critters
+
+- **Notch Spider** — Rappels on a curved gossamer silk strand with elastic brake bounce, 8 articulated legs, and glossy obsidian eyes.
+- **Notch Gecko** — Clings to the screen glass with S-wave spine undulation, alternating lizard gait, fanned 5-toe adhesive pads, and a tongue flick on boop.
+- **Notch Bat** — Hangs upside-down from the notch lip by its claws, twitching radar ears and unfolding velvety scalloped wings as your cursor nears.
+- **Notch Moth** — Flutters out toward your screen light with silky swallowtail Luna Moth wings, bursty wingbeats, and aerodynamic banking.
+- **Notch Frog** — Tree/glass frog with round suction-cup toe pads, pulsing vocal throat sac, bulging eyes, and a snappy tongue flick on boop.
+- **Hovering Robot** — Zero-G micro-drone with pulsing ion thruster plume, detached floating stabilizer fins, and glowing LED visor eyes.
+- **Notch Deity** — Floating celestial pocket spirit with a rotating sacred geometric halo, orbiting light motes, and a gently billowing mantle.
+
+### Built to Stay Out of Your Way
+
+- **5 Dark & Light Background Styles:** Switch between *Natural*, *Ivory Pearl (Dark BG)*, *Golden Amber*, *Emerald Jade*, and *Bioluminescent* so every critter stays legible on dark editors and light wallpapers alike.
+- **Calm, Personalizable Timing:** Pick **Frequency** from *Very Rare (15–30 min)* up to *Playful (10–25 sec)*, **Visit Duration** (*Brief Glance*, *Normal*, *Lingering*), **Drop Reach** (*Peek Only* to *Deep*), and **Size** (*Tiny*, *Normal*, *Large*).
+- **Focus & Snooze Controls:** One-click **Snooze** (*15 min*, *1 hour*, *3 hours*), **Pause in Notch**, **Auto-Hide in Full Screen** (enabled by default), and optional **Randomize Each Visit**.
+- **Zero Permissions & 100% Offline:** Native Swift/AppKit, zero third-party dependencies, zero network calls, and zero Accessibility or Screen Recording prompts.
+
+---
+
+## Install
+
+### Build & Install Locally
 
 ```bash
-# Run unit tests
-swift test
-
-# Build and bundle BezelCritter.app
-chmod +x scripts/build-app.sh
-./scripts/build-app.sh
-
-# Launch the app
-open build/BezelCritter.app
+git clone https://github.com/saroj-shahi/bezel-critter.git
+cd bezel-critter
+./build.sh --install
+open /Applications/BezelCritter.app
 ```
 
-You can also run it directly during development:
+> Or run without copying to `/Applications`: `./build.sh && open build/BezelCritter.app`
+
+---
+
+## Privacy
+
+Everything stays on your Mac. Bezel Critter makes **zero network calls**, collects zero analytics, and requests zero special macOS permissions. Full details in [PRIVACY.md](PRIVACY.md).
+
+## Develop
 
 ```bash
-swift run
+./build.sh           # build build/BezelCritter.app (--install copies to /Applications)
+swift test           # run the full XCTest suite
+swift run            # run directly from SwiftPM during development
 ```
 
-## Controls (Menu Bar)
+<details>
+<summary><strong>Project layout, scripts &amp; releasing</strong></summary>
 
-Click the critter icon in your menu bar to:
-- **Summon Critter Now** or **Hide in Notch**
-- Switch between **Notch Spider** and **Notch Gecko**
-- Adjust **Curiosity** (`Rare`, `Occasional`, `Curious`)
-- Adjust **Shyness** (`Chill`, `Normal`, `Jumpy`)
-- Toggle **Trackpad Haptic Boop** or **Pause in Notch**
+| Folder | What's inside |
+| :--- | :--- |
+| `Sources/BezelCritter/Models/` | Persistent `UserDefaults` settings, species, styles, timing & focus options |
+| `Sources/BezelCritter/Geometry/` | Exact hardware notch geometry (`NSScreen`) and active window bounds |
+| `Sources/BezelCritter/Engine/` | Spring-damped state machine, pendulum silk physics, swipe & boop detection |
+| `Sources/BezelCritter/Rendering/` | Procedural CoreGraphics renderers for all 7 critters + menu bar template icons |
+| `Sources/BezelCritter/UI/` | Transparent floating `NSPanel`, 60fps canvas view, and status bar menu |
+| `Resources/` | `Info.plist` and compiled multi-resolution `AppIcon.icns` |
+| `branding/` | Brand guide (`BRAND.md`), icons, adaptive lockups, palette & social card |
+| `scripts/` | `render_brand.swift`, `release.sh`, `build-app.sh` |
+
+**Making a release:** bump `CFBundleShortVersionString` in `Resources/Info.plist`, commit and push to `main`, then run `scripts/release.sh --publish` to build `build/release/BezelCritter-<version>.zip` + `.sha256` and publish the GitHub release.
+
+See [`docs/CODEMAP.md`](docs/CODEMAP.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
+</details>
+
+## Brand
+
+<img src="branding/png/icon-256.png" alt="Bezel Critter app icon" width="96" align="left">
+
+The mark is **The Obsidian Peek**: a precision-milled matte **Space Black** camera notch framed by warm **Porcelain Ivory** ceramic, with glossy sapphire-amber jumping-spider eyes and four velvety paws resting over the lip.
+
+<br clear="left">
+
+<img src="branding/png/palette.png" alt="Bezel Critter color palette" width="100%">
+
+<p align="center"><img src="branding/png/social-card.png" alt="Bezel Critter social card" width="640"></p>
+
+The full guide lives in [`branding/BRAND.md`](branding/BRAND.md). Regenerate derived brand assets with:
+
+```bash
+swift scripts/render_brand.swift
+```
+
+## Support
+
+Bezel Critter is free, open source, and offline forever. If it brings a smile to your workday, you can [buy me a coffee](https://buymeacoffee.com/sarojshahi). Bug reports, new critter PRs, and GitHub stars help too.
+
+## License
+
+Bezel Critter is free software under the [GNU General Public License v3.0](LICENSE) or later.
+
+The Bezel Critter name, *Obsidian Peek* icon, and brand artwork aren't covered by the code license; forks must use their own ([TRADEMARKS.md](TRADEMARKS.md)). Notices are in [NOTICE](NOTICE). Bezel Critter isn't affiliated with Apple.
+
+Copyright © 2026 Saroj Shahi.
+
+## Roadmap
+
+Open-source launch checklist and upcoming features live in [`docs/ROADMAP.md`](docs/ROADMAP.md).
