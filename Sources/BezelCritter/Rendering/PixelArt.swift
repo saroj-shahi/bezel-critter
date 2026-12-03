@@ -373,6 +373,71 @@ public enum PixelArt {
                     "......XXXX......",
                     ".......XX......."
                 ]
+            case .bat:
+                silhouette = [
+                    ".....XX..XX.....",
+                    "..X..XXXXXX..X..",
+                    ".XXXXXXXXXXXXXX.",
+                    "XXXXXXXXXXXXXXXX",
+                    "XX.XXX.XX.XXX.XX",
+                    ".X..XXXXXXXX..X.",
+                    ".....XXXXXX.....",
+                    "....XX....XX....",
+                    "................",
+                    "................"
+                ]
+            case .moth:
+                silhouette = [
+                    "....X......X....",
+                    ".XXXX.XXXX.XXXX.",
+                    "XXXXXX.XX.XXXXXX",
+                    "XXXXXXXXXXXXXXXX",
+                    ".XXXXXXXXXXXXXX.",
+                    "..XXXX.XX.XXXX..",
+                    "...XX..XX..XX...",
+                    "...X........X...",
+                    "................",
+                    "................"
+                ]
+            case .frog:
+                silhouette = [
+                    "..XX........XX..",
+                    ".XXXX..XX..XXXX.",
+                    "...XXXXXXXXXX...",
+                    "....XXXXXXXX....",
+                    "...XXXXXXXXXX...",
+                    "..XX.XXXXXX.XX..",
+                    "..X..XX..XX..X..",
+                    ".....XXXXXX.....",
+                    "....X......X....",
+                    "................"
+                ]
+            case .robot:
+                silhouette = [
+                    ".......XX.......",
+                    ".......XX.......",
+                    "...XXXXXXXXXX...",
+                    "..XXXXXXXXXXXX..",
+                    "..XX..XXXX..XX..",
+                    "..XXXXXXXXXXXX..",
+                    "...XXXXXXXXXX...",
+                    ".....XXXXXX.....",
+                    "......XXXX......",
+                    ".......XX......."
+                ]
+            case .deity:
+                silhouette = [
+                    ".....XXXXXX.....",
+                    "...XX......XX...",
+                    "....XXXXXXXX....",
+                    "...XX.XXXX.XX...",
+                    "...XXXXXXXXXX...",
+                    "....XXXXXXXX....",
+                    "...XXXXXXXXXX...",
+                    "...XXXXXXXXXX...",
+                    "....XX.XX.XX....",
+                    "................"
+                ]
             }
 
             let pixelSize: CGFloat = 1.0

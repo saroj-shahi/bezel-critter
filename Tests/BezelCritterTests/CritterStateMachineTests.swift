@@ -94,7 +94,7 @@ final class CritterStateMachineTests: XCTestCase {
             isPaused: false
         ))
 
-        if case .retreating(let startled) = sm.state {
+        if case .retreating(let startled, _) = sm.state {
             XCTAssertTrue(startled)
         } else {
             XCTFail("Expected .retreating(startled: true), got \(sm.state)")
@@ -124,5 +124,32 @@ final class CritterStateMachineTests: XCTestCase {
         } else {
             XCTFail("Expected .hidden state after retreat, got \(sm.state)")
         }
+    }
+
+    func testNotchHangerAndHoveringSpeciesTargets() {
+        let anchor = makeNotchedAnchor()
+
+        let batSM = CritterStateMachine(anchor: anchor, initialWait: 30)
+        batSM.summonNow(species: .bat)
+        if case .descending(let targetDepth, _) = batSM.state {
+            XCTAssertLessThanOrEqual(targetDepth, 50)
+        } else {
+            XCTFail("Expected descending state for bat")
+        }
+
+        let mothSM = CritterStateMachine(anchor: anchor, initialWait: 30)
+        mothSM.summonNow(species: .moth)
+        if case .descending(let targetDepth, _) = mothSM.state {
+            XCTAssertGreaterThanOrEqual(targetDepth, 60)
+        } else {
+            XCTFail("Expected descending state for moth")
+        }
+
+        XCTAssertTrue(CritterSpecies.moth.isHovering)
+        XCTAssertTrue(CritterSpecies.robot.isHovering)
+        XCTAssertTrue(CritterSpecies.deity.isHovering)
+        XCTAssertTrue(CritterSpecies.bat.isNotchHanger)
+        XCTAssertTrue(CritterSpecies.frog.isGlassClimber)
+        XCTAssertTrue(CritterSpecies.gecko.isGlassClimber)
     }
 }

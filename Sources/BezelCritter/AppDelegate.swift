@@ -36,7 +36,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         self.statusBarController = StatusBarController(
             settings: settings,
             onSummon: { [weak self] in
-                self?.stateMachine?.summonNow()
+                guard let self else { return }
+                self.stateMachine?.summonNow(species: self.settings.species)
             },
             onHide: { [weak self] in
                 self?.stateMachine?.hideNow()

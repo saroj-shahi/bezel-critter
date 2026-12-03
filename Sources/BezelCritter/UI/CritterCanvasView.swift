@@ -129,7 +129,7 @@ public final class CritterCanvasView: NSView {
             let isMoving: Bool
 
             switch stateMachine.state {
-            case .retreating(let startled):
+            case .retreating(let startled, _):
                 isRetreating = true
                 isStartled = startled
                 isBooped = false
@@ -205,6 +205,78 @@ public final class CritterCanvasView: NSView {
                         boopCurlAmount: stateMachine.boopCurlAmount,
                         isMoving: isMoving,
                         isRetreating: isRetreating
+                    )
+                )
+            case .bat:
+                RealisticBatRenderer.draw(
+                    in: context,
+                    pose: RealisticBatRenderer.Pose(
+                        style: settings.style,
+                        animationTime: stateMachine.animationTime,
+                        lookDirection: stateMachine.lookDirection,
+                        headYaw: stateMachine.headYaw,
+                        cursorCuriosity: stateMachine.cursorCuriosity,
+                        isBlinking: stateMachine.isBlinking,
+                        isBooped: isBooped,
+                        isStartled: isStartled
+                    )
+                )
+            case .moth:
+                RealisticMothRenderer.draw(
+                    in: context,
+                    pose: RealisticMothRenderer.Pose(
+                        style: settings.style,
+                        animationTime: stateMachine.animationTime,
+                        lookDirection: stateMachine.lookDirection,
+                        headYaw: stateMachine.headYaw,
+                        bankAngle: stateMachine.bankAngle,
+                        isBooped: isBooped,
+                        isRetreating: isRetreating,
+                        isStartled: isStartled
+                    )
+                )
+            case .frog:
+                RealisticFrogRenderer.draw(
+                    in: context,
+                    pose: RealisticFrogRenderer.Pose(
+                        style: settings.style,
+                        animationTime: stateMachine.animationTime,
+                        gaitPhase: stateMachine.gaitPhase,
+                        lookDirection: stateMachine.lookDirection,
+                        headYaw: stateMachine.headYaw,
+                        isBlinking: stateMachine.isBlinking,
+                        isBooped: isBooped,
+                        boopCurlAmount: stateMachine.boopCurlAmount,
+                        isMoving: isMoving
+                    )
+                )
+            case .robot:
+                RealisticRobotRenderer.draw(
+                    in: context,
+                    pose: RealisticRobotRenderer.Pose(
+                        style: settings.style,
+                        animationTime: stateMachine.animationTime,
+                        lookDirection: stateMachine.lookDirection,
+                        headYaw: stateMachine.headYaw,
+                        bankAngle: stateMachine.bankAngle,
+                        isBlinking: stateMachine.isBlinking,
+                        isBooped: isBooped,
+                        isRetreating: isRetreating,
+                        isStartled: isStartled
+                    )
+                )
+            case .deity:
+                RealisticDeityRenderer.draw(
+                    in: context,
+                    pose: RealisticDeityRenderer.Pose(
+                        style: settings.style,
+                        animationTime: stateMachine.animationTime,
+                        lookDirection: stateMachine.lookDirection,
+                        headYaw: stateMachine.headYaw,
+                        bankAngle: stateMachine.bankAngle,
+                        isBlinking: stateMachine.isBlinking,
+                        isBooped: isBooped,
+                        boopCurlAmount: stateMachine.boopCurlAmount
                     )
                 )
             }

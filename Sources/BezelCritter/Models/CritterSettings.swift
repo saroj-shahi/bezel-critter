@@ -3,12 +3,37 @@ import Foundation
 public enum CritterSpecies: String, CaseIterable, Sendable {
     case spider
     case gecko
+    case bat
+    case moth
+    case frog
+    case robot
+    case deity
 
     public var displayName: String {
         switch self {
         case .spider: return "Notch Spider"
         case .gecko: return "Notch Gecko"
+        case .bat: return "Notch Bat"
+        case .moth: return "Notch Moth"
+        case .frog: return "Notch Frog"
+        case .robot: return "Hovering Robot"
+        case .deity: return "Notch Deity"
         }
+    }
+
+    /// Whether the character hovers or flutters freely in mid-air below the notch.
+    public var isHovering: Bool {
+        self == .moth || self == .robot || self == .deity
+    }
+
+    /// Whether the character hangs directly from the notch lip rather than dropping far down.
+    public var isNotchHanger: Bool {
+        self == .bat
+    }
+
+    /// Whether the character clings/crawls along the glass surface.
+    public var isGlassClimber: Bool {
+        self == .gecko || self == .frog
     }
 }
 
