@@ -6,6 +6,7 @@ APP_NAME="BezelCritter"
 BUNDLE_DIR="$ROOT_DIR/build/${APP_NAME}.app"
 CONTENTS_DIR="$BUNDLE_DIR/Contents"
 MACOS_DIR="$CONTENTS_DIR/MacOS"
+RESOURCES_DIR="$CONTENTS_DIR/Resources"
 
 CONFIG="${1:-release}"
 
@@ -21,9 +22,13 @@ if [[ ! -f "$BIN_PATH" ]]; then
 fi
 
 rm -rf "$BUNDLE_DIR"
-mkdir -p "$MACOS_DIR"
+mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 cp "$BIN_PATH" "$MACOS_DIR/${APP_NAME}"
 chmod +x "$MACOS_DIR/${APP_NAME}"
+
+if [[ -f "$ROOT_DIR/Assets/AppIcon.icns" ]]; then
+  cp "$ROOT_DIR/Assets/AppIcon.icns" "$RESOURCES_DIR/AppIcon.icns"
+fi
 
 cat > "$CONTENTS_DIR/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -42,6 +47,8 @@ cat > "$CONTENTS_DIR/Info.plist" <<'PLIST'
     <string>Bezel Critter</string>
     <key>CFBundleDisplayName</key>
     <string>Bezel Critter</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

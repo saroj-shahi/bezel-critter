@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="Assets/HeroBanner.png" alt="Bezel Critter — Notch Spider and Gecko for macOS" width="840" />
+</p>
+
 # Bezel Critter (Notch Spider / Gecko)
 
 A tiny realistic spider or gecko that lives hidden inside your MacBook's notch. Every so often it creeps out and drops down on a gossamer silk thread (or clings to the glass) to inspect your cursor or active window, scuttling rapidly back into the notch if you swipe your mouse near it — or letting you gently **boop** it for a crisp trackpad haptic tap.

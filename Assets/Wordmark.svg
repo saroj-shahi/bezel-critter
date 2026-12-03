@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 112" width="430" height="112" role="img" aria-label="Bezel Critter">
+  <defs>
+    <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF6EE"/>
+      <stop offset="100%" stop-color="#E7DFD2"/>
+    </linearGradient>
+    <linearGradient id="notchBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A1D24"/>
+      <stop offset="100%" stop-color="#0B0D11"/>
+    </linearGradient>
+    <radialGradient id="eyeDome" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#2D3B56"/>
+      <stop offset="55%" stop-color="#0C1018"/>
+      <stop offset="100%" stop-color="#040507"/>
+    </radialGradient>
+    <radialGradient id="eyeWarm" cx="50%" cy="85%" r="55%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#F5A623" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- App Icon Mark (Obsidian Peek Squircle) -->
+  <clipPath id="squircle">
+    <rect x="8" y="8" width="96" height="96" rx="22"/>
+  </clipPath>
+
+  <g clip-path="url(#squircle)">
+    <!-- Space Black top housing -->
+    <rect x="8" y="8" width="96" height="96" fill="url(#notchBg)"/>
+    <!-- Warm porcelain-ivory lower ceramic housing curving up around the notch -->
+    <path d="M 8 36 H 17 Q 23 36 24 44 V 50 Q 25 60 36 60 H 76 Q 87 60 88 50 V 44 Q 89 36 95 36 H 104 V 104 H 8 Z" fill="url(#ivory)"/>
+
+    <!-- Recessed glossy jumping-spider eyes -->
+    <g>
+      <!-- Left Big Eye -->
+      <circle cx="46" cy="48" r="9.2" fill="url(#eyeDome)" stroke="#4A648C" stroke-opacity="0.4" stroke-width="0.9"/>
+      <circle cx="46" cy="48" r="9.2" fill="url(#eyeWarm)"/>
+      <ellipse cx="43" cy="45" rx="2.8" ry="1.8" transform="rotate(-35 43 45)" fill="#FFFFFF" opacity="0.95"/>
+      <!-- Right Big Eye -->
+      <circle cx="66" cy="48" r="9.2" fill="url(#eyeDome)" stroke="#4A648C" stroke-opacity="0.4" stroke-width="0.9"/>
+      <circle cx="66" cy="48" r="9.2" fill="url(#eyeWarm)"/>
+      <ellipse cx="63" cy="45" rx="2.8" ry="1.8" transform="rotate(-35 63 45)" fill="#FFFFFF" opacity="0.95"/>
+      <!-- Side Eyes -->
+      <circle cx="33.5" cy="46.5" r="3.6" fill="url(#eyeDome)" stroke="#4A648C" stroke-opacity="0.35" stroke-width="0.7"/>
+      <circle cx="32.4" cy="45.4" r="1.1" fill="#FFFFFF" opacity="0.9"/>
+      <circle cx="78.5" cy="46.5" r="3.6" fill="url(#eyeDome)" stroke="#4A648C" stroke-opacity="0.35" stroke-width="0.7"/>
+      <circle cx="77.4" cy="45.4" r="1.1" fill="#FFFFFF" opacity="0.9"/>
+    </g>
+
+    <!-- Four velvety espresso front paws resting over the notch lip -->
+    <g fill="#1D1512" stroke="#4D3729" stroke-width="0.6">
+      <rect x="33" y="54" width="6.2" height="13.5" rx="3.1" transform="rotate(-18 36 60)"/>
+      <rect x="43" y="56" width="6.2" height="13.5" rx="3.1" transform="rotate(-28 46 62)"/>
+      <rect x="62.8" y="56" width="6.2" height="13.5" rx="3.1" transform="rotate(28 66 62)"/>
+      <rect x="72.8" y="54" width="6.2" height="13.5" rx="3.1" transform="rotate(18 76 60)"/>
+    </g>
+  </g>
+
+  <rect x="8" y="8" width="96" height="96" rx="22" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.2"/>
+
+  <!-- Wordmark -->
+  <text x="122" y="54" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif" font-size="34" font-weight="700" letter-spacing="-0.8" fill="#F5F7FA">Bezel Critter</text>
+  <text x="123" y="79" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif" font-size="14" font-weight="400" letter-spacing="0.2" fill="#94A3B8">Notch Spider &amp; Gecko for macOS</text>
+</svg>

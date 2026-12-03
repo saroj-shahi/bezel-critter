@@ -329,7 +329,7 @@ public enum RealisticSpiderRenderer {
                 startRadius: 0.6,
                 endCenter: CGPoint(x: rect.midX, y: rect.midY),
                 endRadius: 8.2,
-                options: [.drawsAfterEndLocation]
+                options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
             )
         }
 
@@ -379,7 +379,7 @@ public enum RealisticSpiderRenderer {
                 startRadius: 0.4,
                 endCenter: CGPoint(x: rect.midX, y: rect.midY),
                 endRadius: 6.2,
-                options: [.drawsAfterEndLocation]
+                options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
             )
         }
         context.restoreGState()
