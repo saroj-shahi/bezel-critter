@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="#install">
-    <img src="https://img.shields.io/badge/Build-from_Source-F5A623?style=for-the-badge&logo=apple&logoColor=0E1014&labelColor=141824" alt="Build Bezel Critter for macOS" height="44">
+    <img src="https://img.shields.io/badge/Build-from_Source-F5A623?style=for-the-badge&logo=apple&logoColor=F5F7FF&labelColor=141824" alt="Build Bezel Critter for macOS" height="44">
   </a>
   <br>
   <sub>Free and open source (GPL-3.0) · macOS 13 Ventura or later · Zero permissions required ·
@@ -23,7 +23,7 @@
 <p align="center">
   <a href="https://github.com/saroj-shahi/bezel-critter/releases/latest"><img src="https://img.shields.io/github/v/release/saroj-shahi/bezel-critter?style=flat-square&color=F5A623&labelColor=141824" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/saroj-shahi/bezel-critter?style=flat-square&color=42C46F&labelColor=141824" alt="License: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/macOS-13%2B-44FAFF?style=flat-square&logo=apple&logoColor=0E1014&labelColor=141824" alt="macOS 13 or later">
+  <img src="https://img.shields.io/badge/macOS-13%2B-44FAFF?style=flat-square&logo=apple&logoColor=F5F7FF&labelColor=141824" alt="macOS 13 or later">
   <a href="https://github.com/saroj-shahi/bezel-critter/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/saroj-shahi/bezel-critter/ci.yml?branch=main&style=flat-square&label=tests&labelColor=141824" alt="Tests"></a>
   <a href="https://buymeacoffee.com/sarojshahi"><img src="https://img.shields.io/badge/Buy_me_a_coffee-support-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=141824&labelColor=F5F7FF" alt="Buy me a coffee to support Bezel Critter"></a>
 </p>
