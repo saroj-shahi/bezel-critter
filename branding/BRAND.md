@@ -22,8 +22,8 @@
 | Text Muted | Cool Silver | `#94A3B8` | Subtitles & metadata |
 
 ## Typography
-- **Wordmark & Display:** SF Pro Rounded / SF Pro Display Bold (tight tracking `-0.02em`)
-- **UI & Body:** SF Pro Text Regular / Medium
+- **Wordmark & Display:** Tomato Grotesk Bold / Black (tight optical tracking `-0.03em`; fallback: Avenir Next / SF Pro Rounded)
+- **UI & Subtitles:** Tomato Grotesk Regular (fallback: SF Pro Text)
 - **Code & CLI:** SF Mono Regular
 
 ## Asset Inventory
