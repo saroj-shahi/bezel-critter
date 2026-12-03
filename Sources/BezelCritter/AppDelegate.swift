@@ -1,0 +1,81 @@
+import AppKit
+
+@MainActor
+public final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let settings = CritterSettings.shared
+    private var overlayWindow: CritterOverlayWindow?
+    private var canvasView: CritterCanvasView?
+    private var stateMachine: CritterStateMachine?
+    private var statusBarController: StatusBarController?
+
+    public func applicationDidFinishLaunching(_ notification: Notification) {
+        guard let anchor = NotchGeometry.resolveCurrentAnchor() else {
+            return
+        }
+
+        // First peek happens quickly after launch so the user immediately meets their critter!
+        let machine = CritterStateMachine(anchor: anchor, initialWait: 1.5)
+        machine.onBoop = { [weak self] in
+            self?.handleBoop()
+        }
+        self.stateMachine = machine
+
+        let window = CritterOverlayWindow(contentRect: anchor.overlayFrameInScreen)
+        let canvas = CritterCanvasView(
+            frame: CGRect(origin: .zero, size: anchor.overlayFrameInScreen.size),
+            stateMachine: machine,
+            settings: settings
+        )
+        canvas.autoresizingMask = [.width, .height]
+        window.contentView = canvas
+        window.orderFrontRegardless()
+
+        self.overlayWindow = window
+        self.canvasView = canvas
+
+        self.statusBarController = StatusBarController(
+            settings: settings,
+            onSummon: { [weak self] in
+                self?.stateMachine?.summonNow()
+            },
+            onHide: { [weak self] in
+                self?.stateMachine?.hideNow()
+            }
+        )
+
+        settings.onChange = { [weak self] in
+            self?.statusBarController?.refresh()
+            self?.canvasView?.needsDisplay = true
+        }
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleScreenParametersChanged),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+
+        canvas.startAnimationLoop()
+    }
+
+    public func applicationWillTerminate(_ notification: Notification) {
+        canvasView?.stopAnimationLoop()
+    }
+
+    private func handleBoop() {
+        settings.boopCount += 1
+        if settings.hapticsEnabled {
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        }
+        statusBarController?.refresh()
+    }
+
+    @objc private func handleScreenParametersChanged() {
+        guard let newAnchor = NotchGeometry.resolveCurrentAnchor(),
+              let window = overlayWindow,
+              let machine = stateMachine else { return }
+
+        machine.updateAnchor(newAnchor)
+        window.setFrame(newAnchor.overlayFrameInScreen, display: true)
+    }
+}
