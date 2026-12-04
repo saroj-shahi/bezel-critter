@@ -126,13 +126,21 @@ public final class CritterStateMachine {
     /// Triggered when the user boops the critter.
     public var onBoop: (() -> Void)?
 
+    /// Triggered with `true` when the user lands a rapid playful double-boop, or `false` for a single boop.
+    public var onBoopEvent: ((Bool) -> Void)?
+
     /// Triggered when a visit ends and the critter returns to `.hidden`.
     public var onVisitEnded: (() -> Void)?
+
+    /// Triggered when an external action (e.g. `summonNow` or `boop`) requires the render loop to wake from idle sleep.
+    public var onWakeRequested: (() -> Void)?
 
     private var previousCursor: CGPoint?
     private var blinkCooldown: TimeInterval = 3.2
     private var blinkDurationRemaining: TimeInterval = 0
     private var boopCooldown: TimeInterval = 0
+    private var lastBoopTimestamp: TimeInterval = -100
+    public private(set) var lastBoopWasDouble: Bool = false
     private var lastSpecies: CritterSpecies = .spider
     private var lastScaleFactor: CGFloat = 1.0
     private var geckoDriftDirection: CGFloat = 1
@@ -155,6 +163,36 @@ public final class CritterStateMachine {
     public var isVisible: Bool {
         if case .hidden = state { return false }
         return true
+    }
+
+    /// True when the critter is fully tucked inside the notch and no visual particles remain,
+    /// allowing the host view to suspend its 60 Hz render loop for 0% idle CPU.
+    public var isIdle: Bool {
+        !isVisible && particles.isEmpty
+    }
+
+    /// Remaining sleep duration while hidden, or `nil` when visible.
+    public var hiddenWaitRemaining: TimeInterval? {
+        if case .hidden(let waitRemaining) = state {
+            return waitRemaining
+        }
+        return nil
+    }
+
+    /// Advances the hidden countdown by `elapsed` wall-clock seconds without running per-frame physics.
+    /// Transitions into `.peeking` if the countdown expires.
+    @discardableResult
+    public func advanceHiddenWait(by elapsed: TimeInterval, frequency: ActivityFrequency) -> Bool {
+        guard case .hidden(let waitRemaining) = state else { return false }
+        let clampedWait = min(waitRemaining, frequency.hiddenDurationRange.upperBound)
+        let nextWait = clampedWait - max(0, elapsed)
+        if nextWait <= 0 {
+            beginPeeking()
+            return true
+        } else {
+            state = .hidden(waitRemaining: nextWait)
+            return false
+        }
     }
 
     /// Top anchor point tucked slightly inside the black notch cutout.
@@ -234,11 +272,14 @@ public final class CritterStateMachine {
         lateralOffset = 0
         lateralVelocity = 0
         verticalVelocity = 0
+        previousCursor = nil
+        cursorSpeed = 0
         geckoDriftDirection = Bool.random() ? 1 : -1
         if depth < 6 {
             depth = 4
         }
         state = .descending(targetDepth: target, pauseRemaining: 0)
+        onWakeRequested?()
     }
 
     /// Manually send the critter back into the notch.
@@ -247,29 +288,50 @@ public final class CritterStateMachine {
         state = .retreating(startled: false, anticipation: 0)
     }
 
-    /// Trigger a "boop" interaction (haptic tap + lifelike startled/curious reaction).
+    /// Gently lures a hidden critter into a curious peek when the user rests their cursor beneath the notch.
+    @discardableResult
+    public func peekFromHover(species: CritterSpecies? = nil) -> Bool {
+        guard case .hidden = state else { return false }
+        if let species {
+            lastSpecies = species
+        }
+        beginPeeking(willDescend: Double.random(in: 0...1) < 0.65)
+        onWakeRequested?()
+        return true
+    }
+
+    /// Trigger a "boop" interaction (haptic tap + lifelike startled/curious reaction + sparkle glints).
     @discardableResult
     public func boop() -> Bool {
         guard isVisible, boopCooldown <= 0 else { return false }
         if case .retreating = state { return false }
 
-        boopCooldown = 0.4
-        state = .booped(remaining: 1.2)
+        let isDoubleBoop = (animationTime - lastBoopTimestamp) <= 1.6
+        lastBoopTimestamp = animationTime
+        lastBoopWasDouble = isDoubleBoop
+
+        boopCooldown = 0.22
+        state = .booped(remaining: isDoubleBoop ? 1.45 : 1.15)
         boopCurlAmount = 1.0
 
-        // Organic physical response to a gentle tap
-        let impulse: CGFloat = Bool.random() ? 2.1 : -2.1
+        // Organic physical response to a gentle tap (with extra joyful energy on rapid double-boop)
+        let multiplier: CGFloat = isDoubleBoop ? 1.45 : 1.0
+        let impulse: CGFloat = (Bool.random() ? 2.1 : -2.1) * multiplier
         swayVelocity += impulse
         if lastSpecies == .spider {
-            silkBounceVelocity += 78
+            silkBounceVelocity += 78 * multiplier
         } else if lastSpecies.isHovering {
-            verticalVelocity -= 68
+            verticalVelocity -= 68 * multiplier
+            lateralVelocity += (Bool.random() ? 1 : -1) * (isDoubleBoop ? 54 : 22)
         } else if lastSpecies.isNotchHanger {
-            verticalVelocity -= 28
+            verticalVelocity -= 28 * multiplier
         }
 
         spawnBoopRipple()
+        spawnBoopGlints(count: isDoubleBoop ? 5 : 2)
         onBoop?()
+        onBoopEvent?(isDoubleBoop)
+        onWakeRequested?()
         return true
     }
 
@@ -349,14 +411,7 @@ public final class CritterStateMachine {
                 let clampedWait = min(waitRemaining, context.frequency.hiddenDurationRange.upperBound)
                 let nextWait = clampedWait - dt
                 if nextWait <= 0 {
-                    pickNewAnchorOffset()
-                    geckoDriftDirection = Bool.random() ? 1 : -1
-                    let willDescend = Double.random(in: 0...1) < 0.84
-                    state = .peeking(
-                        progress: 0,
-                        holdRemaining: Double.random(in: 1.0...2.2),
-                        willDescend: willDescend
-                    )
+                    beginPeeking()
                 } else {
                     state = .hidden(waitRemaining: nextWait)
                 }
@@ -551,6 +606,19 @@ public final class CritterStateMachine {
 
     // MARK: - Private helpers
 
+    private func beginPeeking(willDescend: Bool? = nil) {
+        pickNewAnchorOffset()
+        previousCursor = nil
+        cursorSpeed = 0
+        geckoDriftDirection = Bool.random() ? 1 : -1
+        let shouldDescend = willDescend ?? (Double.random(in: 0...1) < 0.84)
+        state = .peeking(
+            progress: 0,
+            holdRemaining: Double.random(in: 1.0...2.2),
+            willDescend: shouldDescend
+        )
+    }
+
     private func pickNewAnchorOffset() {
         let halfSpan = max(16, anchor.notchWidth * 0.30)
         anchorXOffset = CGFloat.random(in: -halfSpan...halfSpan)
@@ -708,6 +776,29 @@ public final class CritterStateMachine {
                 lifetime: 0.55
             )
         )
+    }
+
+    private func spawnBoopGlints(count: Int) {
+        let center = critterCenterInOverlay
+        guard count > 0 else { return }
+        for idx in 0..<count {
+            let baseAngle = (CGFloat(idx) / CGFloat(count)) * (.pi * 2)
+            let angle = baseAngle + CGFloat.random(in: -0.35...0.35)
+            let speed = CGFloat.random(in: 24...54)
+            let startOffset = CGFloat.random(in: 6...12)
+            particles.append(
+                FloatingParticle(
+                    kind: .glint,
+                    position: CGPoint(
+                        x: center.x + cos(angle) * startOffset,
+                        y: center.y + sin(angle) * startOffset
+                    ),
+                    velocity: CGVector(dx: cos(angle) * speed, dy: sin(angle) * speed),
+                    age: 0,
+                    lifetime: Double.random(in: 0.42...0.68)
+                )
+            )
+        }
     }
 
     private func easeInOutSine(_ t: CGFloat) -> CGFloat {

@@ -197,4 +197,153 @@ final class CritterStateMachineTests: XCTestCase {
         XCTAssertFalse(AboutAndUpdateController.isVersion("1.0.0", newerThan: "1.0.0"))
         XCTAssertFalse(AboutAndUpdateController.isVersion("0.9.9", newerThan: "1.0.0"))
     }
+
+    func testAdvanceHiddenWaitClampsAndTransitionsToPeeking() {
+        let anchor = makeNotchedAnchor()
+        let sm = CritterStateMachine(anchor: anchor, initialWait: 1200)
+        XCTAssertTrue(sm.isIdle)
+        XCTAssertEqual(sm.hiddenWaitRemaining ?? 0, 1200, accuracy: 0.01)
+
+        // Switching to .playful (max 25s) and advancing by 10s clamps to 25s then subtracts 10s -> 15s remaining.
+        let wokeEarly = sm.advanceHiddenWait(by: 10, frequency: .playful)
+        XCTAssertFalse(wokeEarly)
+        XCTAssertTrue(sm.isIdle)
+        XCTAssertEqual(sm.hiddenWaitRemaining ?? 0, 15, accuracy: 0.01)
+
+        // Advancing past remaining wait transitions directly to .peeking.
+        let wokeNow = sm.advanceHiddenWait(by: 16, frequency: .playful)
+        XCTAssertTrue(wokeNow)
+        XCTAssertFalse(sm.isIdle)
+        if case .peeking = sm.state {
+            // expected
+        } else {
+            XCTFail("Expected .peeking after hidden wait elapsed, got \(sm.state)")
+        }
+    }
+
+    @MainActor
+    func testCanvasViewSuspendsRenderLoopWhileIdleAndWakesOnSummon() {
+        let suiteName = "com.sarojshahi.bezelcritter.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = CritterSettings(defaults: defaults)
+        let anchor = makeNotchedAnchor()
+        let sm = CritterStateMachine(anchor: anchor, initialWait: 120)
+        let canvas = CritterCanvasView(
+            frame: CGRect(origin: .zero, size: anchor.overlayFrameInScreen.size),
+            stateMachine: sm,
+            settings: settings
+        )
+        sm.onWakeRequested = { [weak canvas] in
+            canvas?.wakeForActivity()
+        }
+
+        canvas.startAnimationLoop()
+        XCTAssertFalse(canvas.isRenderLoopActive, "60 Hz render loop must stay suspended while critter is hidden")
+
+        sm.summonNow(species: .spider, dropReach: .normal)
+        XCTAssertTrue(canvas.isRenderLoopActive, "60 Hz render loop must wake immediately on summon")
+
+        canvas.stopAnimationLoop()
+        XCTAssertFalse(canvas.isRenderLoopActive)
+    }
+
+    @MainActor
+    func testSettingsWriteThroughAndPersistence() {
+        let suiteName = "com.sarojshahi.bezelcritter.settings.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let settings = CritterSettings(defaults: defaults)
+        var changeCount = 0
+        settings.onChange = { changeCount += 1 }
+
+        settings.species = .gecko
+        settings.species = .gecko // identical value should not trigger redundant onChange
+        settings.frequency = .playful
+        settings.isPaused = true
+
+        XCTAssertEqual(changeCount, 3)
+
+        let reloaded = CritterSettings(defaults: defaults)
+        XCTAssertEqual(reloaded.species, .gecko)
+        XCTAssertEqual(reloaded.frequency, .playful)
+        XCTAssertTrue(reloaded.isPaused)
+    }
+
+    func testVirtualBezelLipAppearsOnlyOnNonNotchedScreensWhileEmerging() {
+        let notched = makeNotchedAnchor()
+        XCTAssertNil(notched.virtualBezelLipRectInOverlay(forDepth: 20, overlayHeight: 420))
+
+        let nonNotched = NotchGeometry.computeAnchor(
+            screenFrame: CGRect(x: 0, y: 0, width: 1920, height: 1080),
+            safeAreaTop: 0,
+            auxLeft: nil,
+            auxRight: nil
+        )
+        XCTAssertNil(nonNotched.virtualBezelLipRectInOverlay(forDepth: 0, overlayHeight: 420))
+
+        let partialLip = nonNotched.virtualBezelLipRectInOverlay(forDepth: 4, overlayHeight: 420)
+        XCTAssertNotNil(partialLip)
+        XCTAssertGreaterThan(partialLip?.height ?? 0, 0)
+        XCTAssertLessThan(partialLip?.height ?? 99, nonNotched.notchHeight)
+
+        let fullLip = nonNotched.virtualBezelLipRectInOverlay(forDepth: 16, overlayHeight: 420)
+        XCTAssertNotNil(fullLip)
+        XCTAssertEqual(fullLip?.height ?? 0, nonNotched.notchHeight, accuracy: 0.01)
+        XCTAssertEqual(fullLip?.maxY ?? 0, 420, accuracy: 0.01)
+    }
+
+    func testDoubleBoopSpawnsExtraGlintsAndFiresDoubleBoopEvent() {
+        let anchor = makeNotchedAnchor()
+        let sm = CritterStateMachine(anchor: anchor, initialWait: 30)
+        var events: [Bool] = []
+        sm.onBoopEvent = { events.append($0) }
+
+        sm.summonNow(species: .spider)
+        XCTAssertTrue(sm.boop())
+        XCTAssertEqual(events, [false])
+        let firstGlintCount = sm.particles.filter { $0.kind == .glint }.count
+        XCTAssertEqual(firstGlintCount, 2)
+
+        // Advance past the 0.22s cooldown, still within the 1.6s double-boop window
+        for _ in 0..<18 {
+            sm.step(context: CritterUpdateContext(
+                deltaTime: 1.0 / 60.0,
+                cursorInOverlay: .zero,
+                activeWindowTopInOverlay: nil,
+                species: .spider,
+                frequency: .occasional,
+                shyness: .normal,
+                isPaused: false
+            ))
+        }
+
+        XCTAssertTrue(sm.boop())
+        XCTAssertEqual(events, [false, true])
+        XCTAssertTrue(sm.lastBoopWasDouble)
+        let secondGlintCount = sm.particles.filter { $0.kind == .glint }.count
+        XCTAssertGreaterThanOrEqual(secondGlintCount, 5)
+    }
+
+    @MainActor
+    func testHoverPeekZoneAndPeekFromHover() {
+        let anchor = makeNotchedAnchor()
+        let zone = NotchHoverMonitor.hoverZoneInScreen(for: anchor)
+        XCTAssertTrue(zone.contains(CGPoint(x: anchor.notchRectInScreen.midX, y: anchor.notchRectInScreen.minY - 8)))
+        XCTAssertFalse(zone.contains(CGPoint(x: anchor.notchRectInScreen.midX, y: anchor.notchRectInScreen.minY - 80)))
+
+        let sm = CritterStateMachine(anchor: anchor, initialWait: 300)
+        var woke = false
+        sm.onWakeRequested = { woke = true }
+
+        XCTAssertTrue(sm.peekFromHover(species: .gecko))
+        XCTAssertTrue(woke)
+        if case .peeking = sm.state {
+            // expected
+        } else {
+            XCTFail("Expected .peeking from hover, got \(sm.state)")
+        }
+    }
 }

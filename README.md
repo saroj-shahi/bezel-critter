@@ -8,7 +8,7 @@
 <p align="center"><strong>Tiny realistic creatures living inside your MacBook notch</strong></p>
 
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="Bezel Critter running on a macOS desktop: a realistic golden-amber spider rappelling on silk from the MacBook notch toward an active code window, an emerald gecko clinging beside the notch, and the Bezel Critter menu bar dropdown." width="100%">
+  <img src="docs/screenshots/hero.png" alt="Bezel Critter running inside a Space Black MacBook Pro frame: a golden-amber spider rappelling on silk from the hardware notch with a double-boop glass ripple and sparkle glints over a Swift editor, an emerald gecko clinging near the notch, the Bezel Critter menu bar dropdown, and all 7 critters showcased below." width="100%">
 </p>
 
 <p align="center">
@@ -40,15 +40,15 @@ Every so often, a procedurally animated spider, gecko, bat, moth, frog, micro-dr
   <tr>
     <td width="33%" valign="top">
       <strong>1. Peek</strong><br>
-      Emerges directly from your MacBook's hardware notch using <code>NSScreen.safeAreaInsets</code> and <code>auxiliaryTopLeftArea</code> (with automatic fallback on non-notched displays).
+      Emerges directly from your MacBook's hardware notch using <code>NSScreen.safeAreaInsets</code> and <code>auxiliaryTopLeftArea</code> (with a dynamic virtual bezel lip on non-notched displays)—or lure a peek anytime by resting your cursor under the notch.
     </td>
     <td width="33%" valign="top">
       <strong>2. Inspect</strong><br>
-      Spring-damped physics, cast screen shadows, cursor-tracking eyes, and zero-permission active-window awareness—never steals focus or blocks clicks elsewhere.
+      Spring-damped physics, emergence contact shadows, cursor-tracking eyes, and zero-permission active-window awareness—never steals focus or blocks clicks elsewhere.
     </td>
     <td width="33%" valign="top">
       <strong>3. Boop (or Swipe)</strong><br>
-      Gently click the critter for a tactile <code>NSHapticFeedbackManager</code> tap and glass ripple, or flick your mouse nearby to startle it right back into the notch.
+      Click for a tactile <code>NSHapticFeedbackManager</code> tap, glass ripple, and sparkle glints (double-boop for an extra bounce!), flick nearby to startle it back inside, or toggle anytime with <code>⌥⌘C</code>.
     </td>
   </tr>
 </table>
@@ -56,10 +56,10 @@ Every so often, a procedurally animated spider, gecko, bat, moth, frog, micro-dr
 ### See it in action
 
 <p align="center">
-  <img src="docs/screenshots/demo.gif" alt="Bezel Critter 14-second live recording on a MacBook Pro: the Notch Spider rappelling on silk, reacting to a haptic boop, startling back into the notch, followed by the Emerald Gecko, Bioluminescent Hovering Robot, and Ivory Notch Moth." width="100%">
+  <img src="docs/screenshots/live-screen-demo.gif" alt="Live cropped Retina screen recording of Bezel Critter running on a MacBook Pro: resting the cursor beneath the hardware notch triggers a curiosity peek, live cursor eye-tracking, fast mouse swipe startle, and instant ⌥⌘C global toggle." width="100%">
   <br>
   <sub>
-    14-second live MacBook Pro capture · <a href="docs/screenshots/demo.mp4">Watch full 720p MP4 video</a>
+    14-second live Retina MacBook Pro screen recording (cropped to notch) · <a href="docs/screenshots/live-screen-demo.mp4">Watch full 1440×810 MP4 video</a>
   </sub>
 </p>
 
@@ -77,8 +77,8 @@ Every so often, a procedurally animated spider, gecko, bat, moth, frog, micro-dr
 
 - **5 Dark & Light Background Styles:** Switch between *Natural*, *Ivory Pearl (Dark BG)*, *Golden Amber*, *Emerald Jade*, and *Bioluminescent* so every critter stays legible on dark editors and light wallpapers alike.
 - **Calm, Personalizable Timing:** Pick **Frequency** from *Very Rare (15–30 min)* up to *Playful (10–25 sec)*, **Visit Duration** (*Brief Glance*, *Normal*, *Lingering*), **Drop Reach** (*Peek Only* to *Deep*), and **Size** (*Tiny*, *Normal*, *Large*).
-- **Focus, Multi-Monitor & Login Controls:** One-click **Snooze** (*15 min*, *1 hour*, *3 hours*), **Pause in Notch**, **Auto-Hide in Full Screen** (enabled by default), **Multi-Monitor Display Picker** (*Notch Display*, *Active Screen*, or any specific connected monitor), **Launch at Login**, and optional **Randomize Each Visit**.
-- **Zero Permissions & 100% Offline:** Native Swift/AppKit, zero third-party dependencies, zero background network calls, and zero Accessibility or Screen Recording prompts.
+- **Focus, Multi-Monitor & Login Controls:** One-click **Snooze** (*15 min*, *1 hour*, *3 hours*), **Pause in Notch**, **Auto-Hide in Full Screen** (enabled by default), **Peek on Notch Hover**, **Global Shortcut (`⌥⌘C`)**, **Multi-Monitor Display Picker** (*Notch Display*, *Active Screen*, or any specific connected monitor), **Launch at Login**, and optional **Randomize Each Visit**.
+- **Zero Idle CPU, Zero Permissions & 100% Offline:** Suspends its render loop completely while hidden (`0%` idle CPU), native Swift/AppKit, zero third-party dependencies, zero background network calls, and zero Accessibility or Screen Recording prompts.
 
 ---
 

@@ -26,6 +26,25 @@ public struct NotchAnchor: Equatable, Sendable {
     public var notchHeight: CGFloat {
         notchRectInScreen.height
     }
+
+    /// Computes the dynamic virtual bezel lip frame in overlay coordinates for non-notched displays.
+    /// Returns `nil` on hardware-notched displays or when fully retracted (`depth <= 0`).
+    public func virtualBezelLipRectInOverlay(forDepth depth: CGFloat, overlayHeight: CGFloat) -> CGRect? {
+        guard !hasHardwareNotch, depth > 0.01 else { return nil }
+        let t = min(1, max(0, depth / 10.0))
+        // Smooth ease-out cubic so the lip extends ahead of the peeking critter and retracts cleanly.
+        let eased = 1 - pow(1 - t, 3)
+        let height = notchHeight * eased
+        guard height > 0.5 else { return nil }
+
+        let width = min(notchWidth, 168)
+        return CGRect(
+            x: notchCenterXInOverlay - width * 0.5,
+            y: overlayHeight - height,
+            width: width,
+            height: height
+        )
+    }
 }
 
 public enum NotchGeometry {
@@ -105,7 +124,15 @@ public enum NotchGeometry {
         let chosenScreen: NSScreen
         switch displayPreference {
         case "active":
-            chosenScreen = NSScreen.main ?? screens[0]
+            if let frontFrame = ActiveWindowInspector.frontmostWindowFrame() {
+                let center = CGPoint(x: frontFrame.midX, y: frontFrame.midY)
+                chosenScreen = screens.first(where: { $0.frame.contains(center) })
+                    ?? screens.first(where: { $0.frame.intersects(frontFrame) })
+                    ?? NSScreen.main
+                    ?? screens[0]
+            } else {
+                chosenScreen = NSScreen.main ?? screens[0]
+            }
         case "auto":
             chosenScreen = screens.first(where: { $0.safeAreaInsets.top > 0 })
                 ?? NSScreen.main

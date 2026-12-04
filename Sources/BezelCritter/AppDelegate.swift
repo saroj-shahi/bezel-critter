@@ -14,6 +14,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private var canvasView: CritterCanvasView?
     private var stateMachine: CritterStateMachine?
     private var statusBarController: StatusBarController?
+    private var hoverMonitor: NotchHoverMonitor?
+    private var hotkeyManager: GlobalHotkeyManager?
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
         terminateOtherInstances()
@@ -24,8 +26,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // First peek happens quickly after launch so the user immediately meets their critter!
         let machine = CritterStateMachine(anchor: anchor, initialWait: 1.5)
-        machine.onBoop = { [weak self] in
-            self?.handleBoop()
+        machine.onBoopEvent = { [weak self] isDoubleBoop in
+            self?.handleBoop(isDoubleBoop: isDoubleBoop)
         }
         machine.onVisitEnded = { [weak self] in
             self?.handleVisitEnded()
@@ -39,6 +41,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             settings: settings
         )
         canvas.autoresizingMask = [.width, .height]
+        canvas.onSnoozeExpired = { [weak self] in
+            self?.statusBarController?.refresh()
+        }
+        machine.onWakeRequested = { [weak canvas] in
+            canvas?.wakeForActivity()
+        }
         window.contentView = canvas
         window.orderFrontRegardless()
 
@@ -63,13 +71,69 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.onChange = { [weak self] in
             self?.statusBarController?.refresh()
             self?.applyDisplayPreference()
-            self?.canvasView?.needsDisplay = true
+            self?.syncInteractiveMonitors()
+            self?.canvasView?.handleEnvironmentOrSettingsChanged()
         }
+
+        let hover = NotchHoverMonitor()
+        hover.hoverZoneProvider = { [weak self] in
+            guard let anchor = self?.stateMachine?.anchor else { return nil }
+            return NotchHoverMonitor.hoverZoneInScreen(for: anchor)
+        }
+        hover.canTriggerProvider = { [weak self] in
+            guard let self,
+                  self.settings.hoverToPeekEnabled,
+                  let machine = self.stateMachine,
+                  let canvas = self.canvasView else { return false }
+            return machine.isIdle && !canvas.isSuspended
+        }
+        hover.onHoverPeek = { [weak self] in
+            guard let self else { return }
+            if self.stateMachine?.peekFromHover(species: self.settings.species) == true,
+               self.settings.hapticsEnabled {
+                NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
+            }
+        }
+        self.hoverMonitor = hover
+
+        let hotkey = GlobalHotkeyManager()
+        hotkey.onToggleCritter = { [weak self] in
+            guard let self, let machine = self.stateMachine else { return }
+            if machine.isVisible {
+                machine.hideNow()
+            } else {
+                self.settings.clearSnooze()
+                self.settings.isPaused = false
+                machine.summonNow(species: self.settings.species, dropReach: self.settings.dropReach)
+            }
+        }
+        self.hotkeyManager = hotkey
+        syncInteractiveMonitors()
 
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleScreenParametersChanged),
             name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+
+        let workspaceCenter = NSWorkspace.shared.notificationCenter
+        workspaceCenter.addObserver(
+            self,
+            selector: #selector(handleWorkspaceEnvironmentChanged),
+            name: NSWorkspace.didActivateApplicationNotification,
+            object: nil
+        )
+        workspaceCenter.addObserver(
+            self,
+            selector: #selector(handleWorkspaceEnvironmentChanged),
+            name: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil
+        )
+        workspaceCenter.addObserver(
+            self,
+            selector: #selector(handleWorkspaceEnvironmentChanged),
+            name: NSWorkspace.didWakeNotification,
             object: nil
         )
 
@@ -137,15 +201,40 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     public func applicationWillTerminate(_ notification: Notification) {
+        NotificationCenter.default.removeObserver(self)
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
+        hoverMonitor?.stop()
+        hotkeyManager?.unregister()
         canvasView?.stopAnimationLoop()
     }
 
-    private func handleBoop() {
+    private func handleBoop(isDoubleBoop: Bool) {
         settings.boopCount += 1
         if settings.hapticsEnabled {
-            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+            if isDoubleBoop {
+                NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.065) {
+                    NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
+                }
+            } else {
+                NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+            }
         }
         statusBarController?.refresh()
+    }
+
+    private func syncInteractiveMonitors() {
+        if !isDemoMode && settings.hoverToPeekEnabled {
+            hoverMonitor?.start()
+        } else {
+            hoverMonitor?.stop()
+        }
+
+        if !isDemoMode && settings.globalHotkeyEnabled {
+            hotkeyManager?.register()
+        } else {
+            hotkeyManager?.unregister()
+        }
     }
 
     private func handleVisitEnded() {
@@ -172,6 +261,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func handleScreenParametersChanged() {
         applyDisplayPreference()
+        canvasView?.handleEnvironmentOrSettingsChanged()
+    }
+
+    @objc private func handleWorkspaceEnvironmentChanged() {
+        applyDisplayPreference()
+        canvasView?.handleEnvironmentOrSettingsChanged()
     }
 
     private func applyDisplayPreference() {

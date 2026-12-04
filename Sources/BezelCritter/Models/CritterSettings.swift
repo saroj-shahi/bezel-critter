@@ -200,6 +200,8 @@ public final class CritterSettings {
         static let shyness = "bezelCritter.shyness"
         static let displayPreference = "bezelCritter.displayPreference"
         static let hapticsEnabled = "bezelCritter.hapticsEnabled"
+        static let hoverToPeekEnabled = "bezelCritter.hoverToPeekEnabled"
+        static let globalHotkeyEnabled = "bezelCritter.globalHotkeyEnabled"
         static let autoHideInFullScreen = "bezelCritter.autoHideInFullScreen"
         static let randomizeSpecies = "bezelCritter.randomizeSpecies"
         static let paused = "bezelCritter.paused"
@@ -208,140 +210,135 @@ public final class CritterSettings {
     }
 
     private let defaults: UserDefaults
+    private var storedSnoozeUntil: Date?
 
     public var onChange: (() -> Void)?
 
-    public init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-    }
-
     public var species: CritterSpecies {
-        get {
-            defaults.string(forKey: Keys.species).flatMap(CritterSpecies.init(rawValue:)) ?? .spider
-        }
-        set {
-            defaults.set(newValue.rawValue, forKey: Keys.species)
+        didSet {
+            guard species != oldValue else { return }
+            defaults.set(species.rawValue, forKey: Keys.species)
             onChange?()
         }
     }
 
     public var style: CritterStyle {
-        get {
-            defaults.string(forKey: Keys.style).flatMap(CritterStyle.init(rawValue:)) ?? .natural
-        }
-        set {
-            defaults.set(newValue.rawValue, forKey: Keys.style)
+        didSet {
+            guard style != oldValue else { return }
+            defaults.set(style.rawValue, forKey: Keys.style)
             onChange?()
         }
     }
 
     public var frequency: ActivityFrequency {
-        get {
-            defaults.string(forKey: Keys.frequency).flatMap(ActivityFrequency.init(rawValue:)) ?? .relaxed
-        }
-        set {
-            defaults.set(newValue.rawValue, forKey: Keys.frequency)
+        didSet {
+            guard frequency != oldValue else { return }
+            defaults.set(frequency.rawValue, forKey: Keys.frequency)
             onChange?()
         }
     }
 
     public var visitDuration: VisitDuration {
-        get {
-            defaults.string(forKey: Keys.visitDuration).flatMap(VisitDuration.init(rawValue:)) ?? .normal
-        }
-        set {
-            defaults.set(newValue.rawValue, forKey: Keys.visitDuration)
+        didSet {
+            guard visitDuration != oldValue else { return }
+            defaults.set(visitDuration.rawValue, forKey: Keys.visitDuration)
             onChange?()
         }
     }
 
     public var dropReach: DropReach {
-        get {
-            defaults.string(forKey: Keys.dropReach).flatMap(DropReach.init(rawValue:)) ?? .normal
-        }
-        set {
-            defaults.set(newValue.rawValue, forKey: Keys.dropReach)
+        didSet {
+            guard dropReach != oldValue else { return }
+            defaults.set(dropReach.rawValue, forKey: Keys.dropReach)
             onChange?()
         }
     }
 
     public var size: CritterSize {
-        get {
-            defaults.string(forKey: Keys.size).flatMap(CritterSize.init(rawValue:)) ?? .normal
-        }
-        set {
-            defaults.set(newValue.rawValue, forKey: Keys.size)
+        didSet {
+            guard size != oldValue else { return }
+            defaults.set(size.rawValue, forKey: Keys.size)
             onChange?()
         }
     }
 
     public var shyness: ShynessLevel {
-        get {
-            defaults.string(forKey: Keys.shyness).flatMap(ShynessLevel.init(rawValue:)) ?? .normal
-        }
-        set {
-            defaults.set(newValue.rawValue, forKey: Keys.shyness)
+        didSet {
+            guard shyness != oldValue else { return }
+            defaults.set(shyness.rawValue, forKey: Keys.shyness)
             onChange?()
         }
     }
 
     /// `"auto"` (built-in notch display first), `"active"` (current main screen), or a display's `localizedName`.
     public var displayPreference: String {
-        get {
-            defaults.string(forKey: Keys.displayPreference) ?? "auto"
-        }
-        set {
-            defaults.set(newValue, forKey: Keys.displayPreference)
+        didSet {
+            guard displayPreference != oldValue else { return }
+            defaults.set(displayPreference, forKey: Keys.displayPreference)
             onChange?()
         }
     }
 
     public var hapticsEnabled: Bool {
-        get {
-            if defaults.object(forKey: Keys.hapticsEnabled) == nil { return true }
-            return defaults.bool(forKey: Keys.hapticsEnabled)
+        didSet {
+            guard hapticsEnabled != oldValue else { return }
+            defaults.set(hapticsEnabled, forKey: Keys.hapticsEnabled)
+            onChange?()
         }
-        set {
-            defaults.set(newValue, forKey: Keys.hapticsEnabled)
+    }
+
+    public var hoverToPeekEnabled: Bool {
+        didSet {
+            guard hoverToPeekEnabled != oldValue else { return }
+            defaults.set(hoverToPeekEnabled, forKey: Keys.hoverToPeekEnabled)
+            onChange?()
+        }
+    }
+
+    public var globalHotkeyEnabled: Bool {
+        didSet {
+            guard globalHotkeyEnabled != oldValue else { return }
+            defaults.set(globalHotkeyEnabled, forKey: Keys.globalHotkeyEnabled)
             onChange?()
         }
     }
 
     public var autoHideInFullScreen: Bool {
-        get {
-            if defaults.object(forKey: Keys.autoHideInFullScreen) == nil { return true }
-            return defaults.bool(forKey: Keys.autoHideInFullScreen)
-        }
-        set {
-            defaults.set(newValue, forKey: Keys.autoHideInFullScreen)
+        didSet {
+            guard autoHideInFullScreen != oldValue else { return }
+            defaults.set(autoHideInFullScreen, forKey: Keys.autoHideInFullScreen)
             onChange?()
         }
     }
 
     public var randomizeSpecies: Bool {
-        get { defaults.bool(forKey: Keys.randomizeSpecies) }
-        set {
-            defaults.set(newValue, forKey: Keys.randomizeSpecies)
+        didSet {
+            guard randomizeSpecies != oldValue else { return }
+            defaults.set(randomizeSpecies, forKey: Keys.randomizeSpecies)
             onChange?()
         }
     }
 
     public var isPaused: Bool {
-        get { defaults.bool(forKey: Keys.paused) }
-        set {
-            defaults.set(newValue, forKey: Keys.paused)
+        didSet {
+            guard isPaused != oldValue else { return }
+            defaults.set(isPaused, forKey: Keys.paused)
             onChange?()
         }
     }
 
     public var snoozeUntil: Date? {
         get {
-            let ts = defaults.double(forKey: Keys.snoozeUntil)
-            guard ts > 0 else { return nil }
-            let date = Date(timeIntervalSince1970: ts)
-            return date > Date() ? date : nil
+            guard let date = storedSnoozeUntil else { return nil }
+            if date > Date() {
+                return date
+            }
+            storedSnoozeUntil = nil
+            defaults.removeObject(forKey: Keys.snoozeUntil)
+            return nil
         }
         set {
+            storedSnoozeUntil = newValue
             if let newValue {
                 defaults.set(newValue.timeIntervalSince1970, forKey: Keys.snoozeUntil)
             } else {
@@ -364,10 +361,37 @@ public final class CritterSettings {
     }
 
     public var boopCount: Int {
-        get { defaults.integer(forKey: Keys.boopCount) }
-        set {
-            defaults.set(newValue, forKey: Keys.boopCount)
+        didSet {
+            guard boopCount != oldValue else { return }
+            defaults.set(boopCount, forKey: Keys.boopCount)
             onChange?()
+        }
+    }
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        self.species = defaults.string(forKey: Keys.species).flatMap(CritterSpecies.init(rawValue:)) ?? .spider
+        self.style = defaults.string(forKey: Keys.style).flatMap(CritterStyle.init(rawValue:)) ?? .natural
+        self.frequency = defaults.string(forKey: Keys.frequency).flatMap(ActivityFrequency.init(rawValue:)) ?? .relaxed
+        self.visitDuration = defaults.string(forKey: Keys.visitDuration).flatMap(VisitDuration.init(rawValue:)) ?? .normal
+        self.dropReach = defaults.string(forKey: Keys.dropReach).flatMap(DropReach.init(rawValue:)) ?? .normal
+        self.size = defaults.string(forKey: Keys.size).flatMap(CritterSize.init(rawValue:)) ?? .normal
+        self.shyness = defaults.string(forKey: Keys.shyness).flatMap(ShynessLevel.init(rawValue:)) ?? .normal
+        self.displayPreference = defaults.string(forKey: Keys.displayPreference) ?? "auto"
+        self.hapticsEnabled = defaults.object(forKey: Keys.hapticsEnabled) == nil ? true : defaults.bool(forKey: Keys.hapticsEnabled)
+        self.hoverToPeekEnabled = defaults.object(forKey: Keys.hoverToPeekEnabled) == nil ? true : defaults.bool(forKey: Keys.hoverToPeekEnabled)
+        self.globalHotkeyEnabled = defaults.object(forKey: Keys.globalHotkeyEnabled) == nil ? true : defaults.bool(forKey: Keys.globalHotkeyEnabled)
+        self.autoHideInFullScreen = defaults.object(forKey: Keys.autoHideInFullScreen) == nil ? true : defaults.bool(forKey: Keys.autoHideInFullScreen)
+        self.randomizeSpecies = defaults.bool(forKey: Keys.randomizeSpecies)
+        self.isPaused = defaults.bool(forKey: Keys.paused)
+        self.boopCount = defaults.integer(forKey: Keys.boopCount)
+
+        let ts = defaults.double(forKey: Keys.snoozeUntil)
+        if ts > 0 {
+            let date = Date(timeIntervalSince1970: ts)
+            self.storedSnoozeUntil = date > Date() ? date : nil
+        } else {
+            self.storedSnoozeUntil = nil
         }
     }
 }

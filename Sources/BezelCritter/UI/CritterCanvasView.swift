@@ -6,12 +6,28 @@ public final class CritterCanvasView: NSView {
     public let stateMachine: CritterStateMachine
     private let settings: CritterSettings
 
-    private var timer: Timer?
+    private var isRunning: Bool = false
+    private var renderTimer: Timer?
+    private var wakeTimer: Timer?
     private var lastTickDate: Date?
+    private var idleSinceDate: Date?
     private var lastWindowPollDate: Date = .distantPast
     private var cachedActiveWindowTopInOverlay: CGFloat?
     private var cachedIsFullScreenApp: Bool = false
     private var hadVisibleContentLastFrame: Bool = false
+
+    /// Called when an automatic snooze expiration wakes the scheduler so menu bar UI can refresh.
+    public var onSnoozeExpired: (() -> Void)?
+
+    /// Exposed for diagnostics/testing: true only while the 60 Hz render loop is actively ticking.
+    public var isRenderLoopActive: Bool {
+        renderTimer != nil
+    }
+
+    /// True when paused, snoozed, or auto-hidden behind a native full-screen app.
+    public var isSuspended: Bool {
+        isEffectivelySuspended
+    }
 
     public init(frame: CGRect, stateMachine: CritterStateMachine, settings: CritterSettings) {
         self.stateMachine = stateMachine
@@ -28,20 +44,181 @@ public final class CritterCanvasView: NSView {
 
     public func startAnimationLoop() {
         stopAnimationLoop()
+        isRunning = true
+        refreshFrontmostWindowState()
+
+        if stateMachine.isIdle {
+            enterIdleSleep()
+        } else {
+            startActiveRenderLoop()
+        }
+    }
+
+    public func stopAnimationLoop() {
+        isRunning = false
+        renderTimer?.invalidate()
+        renderTimer = nil
+        wakeTimer?.invalidate()
+        wakeTimer = nil
+        lastTickDate = nil
+        idleSinceDate = nil
+    }
+
+    /// Immediately wakes the 60 Hz render loop when an external action (e.g. summon) activates the critter.
+    public func wakeForActivity() {
+        guard isRunning else { return }
+        guard renderTimer == nil else { return }
+        wakeTimer?.invalidate()
+        wakeTimer = nil
+        idleSinceDate = nil
+        refreshFrontmostWindowState()
+        startActiveRenderLoop()
+    }
+
+    /// Re-evaluates scheduling after settings, active app, space, or display changes.
+    public func handleEnvironmentOrSettingsChanged() {
+        guard isRunning else { return }
+        refreshFrontmostWindowState()
+
+        if renderTimer != nil {
+            needsDisplay = true
+            return
+        }
+
+        // We are currently in idle sleep: account for elapsed unpaused idle time, then re-schedule.
+        if let since = idleSinceDate {
+            let elapsed = Date().timeIntervalSince(since)
+            idleSinceDate = nil
+            stateMachine.advanceHiddenWait(by: elapsed, frequency: settings.frequency)
+        }
+
+        if !stateMachine.isIdle && !isEffectivelySuspended {
+            startActiveRenderLoop()
+        } else {
+            enterIdleSleep()
+        }
+    }
+
+    /// Refreshes cached active window top edge and native full-screen detection on demand.
+    public func refreshFrontmostWindowState() {
+        lastWindowPollDate = Date()
+        let overlayOrigin = stateMachine.anchor.overlayFrameInScreen.origin
+        let screenFrame = stateMachine.anchor.screenFrame
+
+        if let winFrame = ActiveWindowInspector.frontmostWindowFrame(),
+           winFrame.intersects(screenFrame) {
+            cachedActiveWindowTopInOverlay = winFrame.maxY - overlayOrigin.y
+            // Only treat as true native full-screen when the window covers the entire screen including the menu bar.
+            cachedIsFullScreenApp = (winFrame.width >= screenFrame.width - 2)
+                && (winFrame.height >= screenFrame.height - 2)
+        } else {
+            cachedActiveWindowTopInOverlay = nil
+            cachedIsFullScreenApp = false
+        }
+    }
+
+    private var isEffectivelySuspended: Bool {
+        settings.isPaused
+            || settings.isSnoozed
+            || (settings.autoHideInFullScreen && cachedIsFullScreenApp)
+    }
+
+    private func startActiveRenderLoop() {
+        wakeTimer?.invalidate()
+        wakeTimer = nil
+        idleSinceDate = nil
+        renderTimer?.invalidate()
         lastTickDate = Date()
 
         let tickTimer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in
+            MainActor.assumeIsolated {
                 self?.tick()
             }
         }
         RunLoop.main.add(tickTimer, forMode: .common)
-        timer = tickTimer
+        renderTimer = tickTimer
     }
 
-    public func stopAnimationLoop() {
-        timer?.invalidate()
-        timer = nil
+    private func enterIdleSleep() {
+        renderTimer?.invalidate()
+        renderTimer = nil
+        wakeTimer?.invalidate()
+        wakeTimer = nil
+        lastTickDate = nil
+
+        if let overlayWindow = window, !overlayWindow.ignoresMouseEvents {
+            overlayWindow.ignoresMouseEvents = true
+        }
+
+        guard isRunning else { return }
+
+        // If paused or auto-hidden in full-screen, run zero timers until an event wakes us.
+        if settings.isPaused || (settings.autoHideInFullScreen && cachedIsFullScreenApp) {
+            idleSinceDate = nil
+            return
+        }
+
+        // If snoozed, schedule a single low-power one-shot wake timer for when snooze ends.
+        if let snoozeDate = settings.snoozeUntil {
+            idleSinceDate = nil
+            let delay = max(0.1, snoozeDate.timeIntervalSinceNow)
+            scheduleWakeTimer(after: delay, isSnoozeWake: true)
+            return
+        }
+
+        guard let waitRemaining = stateMachine.hiddenWaitRemaining else {
+            startActiveRenderLoop()
+            return
+        }
+
+        let clampedWait = min(waitRemaining, settings.frequency.hiddenDurationRange.upperBound)
+        if clampedWait <= 0.01 {
+            stateMachine.advanceHiddenWait(by: clampedWait + 0.01, frequency: settings.frequency)
+            startActiveRenderLoop()
+            return
+        }
+
+        idleSinceDate = Date()
+        scheduleWakeTimer(after: clampedWait, isSnoozeWake: false)
+    }
+
+    private func scheduleWakeTimer(after delay: TimeInterval, isSnoozeWake: Bool) {
+        let oneShot = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.handleWakeTimerFired(wasSnoozeWake: isSnoozeWake)
+            }
+        }
+        oneShot.tolerance = isSnoozeWake ? min(5.0, delay * 0.1) : min(2.0, delay * 0.05)
+        RunLoop.main.add(oneShot, forMode: .common)
+        wakeTimer = oneShot
+    }
+
+    private func handleWakeTimerFired(wasSnoozeWake: Bool) {
+        wakeTimer = nil
+        guard isRunning else { return }
+
+        refreshFrontmostWindowState()
+
+        if wasSnoozeWake && !settings.isSnoozed {
+            onSnoozeExpired?()
+        }
+
+        if isEffectivelySuspended {
+            enterIdleSleep()
+            return
+        }
+
+        if let since = idleSinceDate {
+            let elapsed = Date().timeIntervalSince(since)
+            idleSinceDate = nil
+            stateMachine.advanceHiddenWait(by: elapsed, frequency: settings.frequency)
+        }
+
+        if !stateMachine.isIdle {
+            startActiveRenderLoop()
+        } else {
+            enterIdleSleep()
+        }
     }
 
     public override func mouseDown(with event: NSEvent) {
@@ -63,25 +240,10 @@ public final class CritterCanvasView: NSView {
             y: mouseScreen.y - overlayOrigin.y
         )
 
-        // Poll active window top edge & full-screen state at ~2Hz to keep CPU usage minimal.
+        // Poll active window top edge & full-screen state at ~2Hz ONLY while the critter is active.
         if now.timeIntervalSince(lastWindowPollDate) >= 0.5 {
-            lastWindowPollDate = now
-            let screenFrame = stateMachine.anchor.screenFrame
-            if let winFrame = ActiveWindowInspector.frontmostWindowFrame(),
-               winFrame.intersects(screenFrame) {
-                cachedActiveWindowTopInOverlay = winFrame.maxY - overlayOrigin.y
-                // Only treat as true native full-screen when the window covers the entire screen including the menu bar.
-                cachedIsFullScreenApp = (winFrame.width >= screenFrame.width - 2)
-                    && (winFrame.height >= screenFrame.height - 2)
-            } else {
-                cachedActiveWindowTopInOverlay = nil
-                cachedIsFullScreenApp = false
-            }
+            refreshFrontmostWindowState()
         }
-
-        let effectivePaused = settings.isPaused
-            || settings.isSnoozed
-            || (settings.autoHideInFullScreen && cachedIsFullScreenApp)
 
         let context = CritterUpdateContext(
             deltaTime: dt,
@@ -93,7 +255,7 @@ public final class CritterCanvasView: NSView {
             dropReach: settings.dropReach,
             scaleFactor: settings.size.scaleFactor,
             shyness: settings.shyness,
-            isPaused: effectivePaused
+            isPaused: isEffectivelySuspended
         )
 
         stateMachine.step(context: context)
@@ -109,10 +271,15 @@ public final class CritterCanvasView: NSView {
             }
         }
 
-        let hasVisibleContent = stateMachine.isVisible || !stateMachine.particles.isEmpty
+        let hasVisibleContent = !stateMachine.isIdle
         if hasVisibleContent || hadVisibleContentLastFrame {
             needsDisplay = true
             hadVisibleContentLastFrame = hasVisibleContent
+        }
+
+        // Suspend the 60 Hz render loop immediately once fully hidden and clear.
+        if !hasVisibleContent {
+            enterIdleSleep()
         }
     }
 
@@ -124,12 +291,20 @@ public final class CritterCanvasView: NSView {
 
         let anchor = stateMachine.anchor
         let species = settings.species
+        let virtualLipRect = stateMachine.isVisible
+            ? anchor.virtualBezelLipRectInOverlay(forDepth: stateMachine.depth, overlayHeight: bounds.height)
+            : nil
 
-        // Clip strictly below the notch cutout (or screen top on non-notched displays)
-        // so the critter smoothly emerges from inside the black bezel!
-        let clipTopY: CGFloat = anchor.hasHardwareNotch
-            ? anchor.notchBottomYInOverlay + 2
-            : bounds.height
+        // Clip strictly below the physical notch cutout (or dynamic virtual bezel lip on non-notched displays)
+        // so the critter smoothly emerges from inside the black bezel rather than popping into mid-air.
+        let clipTopY: CGFloat
+        if anchor.hasHardwareNotch {
+            clipTopY = anchor.notchBottomYInOverlay + 2
+        } else if let virtualLipRect {
+            clipTopY = virtualLipRect.minY + 1
+        } else {
+            clipTopY = bounds.height
+        }
 
         context.saveGState()
         context.clip(to: CGRect(x: 0, y: 0, width: bounds.width, height: clipTopY))
@@ -300,6 +475,16 @@ public final class CritterCanvasView: NSView {
             }
 
             context.restoreGState()
+
+            // Subtle ambient-occlusion contact shadow right under the bezel lip as the critter emerges.
+            drawEmergenceContactShadow(
+                in: context,
+                anchor: anchor,
+                clipTopY: clipTopY,
+                critterCenterX: center.x,
+                depth: stateMachine.depth,
+                scale: scale
+            )
         }
 
         // Draw subtle translucent boop ripples on the glass
@@ -323,10 +508,152 @@ public final class CritterCanvasView: NSView {
                 )
                 context.restoreGState()
             case .glint:
-                break
+                let p = particle.progress
+                // Crisp fade-in then smooth fade-out 4-point specular glint
+                let envelope = sin(p * .pi)
+                let alpha = envelope * 0.85
+                let arm = (2.2 + envelope * 3.0) * settings.size.scaleFactor
+                let tint: CGColor
+                switch settings.style {
+                case .bioluminescent:
+                    tint = NSColor(srgbRed: 0.52, green: 0.98, blue: 1.0, alpha: alpha).cgColor
+                case .amber:
+                    tint = NSColor(srgbRed: 1.0, green: 0.86, blue: 0.45, alpha: alpha).cgColor
+                case .emerald:
+                    tint = NSColor(srgbRed: 0.56, green: 1.0, blue: 0.74, alpha: alpha).cgColor
+                case .natural, .ivory:
+                    tint = NSColor(white: 1.0, alpha: alpha).cgColor
+                }
+
+                context.saveGState()
+                context.setShouldAntialias(true)
+                context.translateBy(x: particle.position.x, y: particle.position.y)
+                context.setStrokeColor(tint)
+                context.setLineWidth(1.1)
+                context.setLineCap(.round)
+                context.move(to: CGPoint(x: -arm, y: 0))
+                context.addLine(to: CGPoint(x: arm, y: 0))
+                context.move(to: CGPoint(x: 0, y: -arm))
+                context.addLine(to: CGPoint(x: 0, y: arm))
+                context.strokePath()
+                context.setFillColor(NSColor(white: 1.0, alpha: alpha).cgColor)
+                context.fillEllipse(in: CGRect(x: -1.1, y: -1.1, width: 2.2, height: 2.2))
+                context.restoreGState()
             }
         }
 
+        context.restoreGState()
+
+        // On non-notched displays, render the continuous-curved virtual bezel lip on top of the seam.
+        if let virtualLipRect {
+            drawVirtualBezelLip(in: context, rect: virtualLipRect)
+        }
+    }
+
+    private func drawEmergenceContactShadow(
+        in context: CGContext,
+        anchor: NotchAnchor,
+        clipTopY: CGFloat,
+        critterCenterX: CGFloat,
+        depth: CGFloat,
+        scale: CGFloat
+    ) {
+        guard depth > 1 else { return }
+        // Strongest right as the critter peeks out from the bezel, softening gently as it descends.
+        let emergeIn = min(1.0, depth / 12.0)
+        let distanceFade = max(0.22, 1.0 - max(0, depth - 24) / 140.0)
+        let alpha = 0.28 * emergeIn * distanceFade
+
+        let halfNotch = max(20, anchor.notchWidth * 0.44)
+        let clampedX = min(
+            max(critterCenterX, anchor.notchCenterXInOverlay - halfNotch),
+            anchor.notchCenterXInOverlay + halfNotch
+        )
+        let shadowWidth = (34 + min(18, depth * 0.35)) * scale
+        let shadowHeight: CGFloat = 10
+
+        context.saveGState()
+        context.setShouldAntialias(true)
+        let colors = [
+            NSColor(white: 0.0, alpha: alpha).cgColor,
+            NSColor(white: 0.0, alpha: 0.0).cgColor
+        ] as CFArray
+        let locations: [CGFloat] = [0.0, 1.0]
+        if let gradient = CGGradient(
+            colorsSpace: CGColorSpaceCreateDeviceRGB(),
+            colors: colors,
+            locations: locations
+        ) {
+            context.translateBy(x: clampedX, y: clipTopY)
+            context.scaleBy(x: shadowWidth * 0.5, y: shadowHeight)
+            context.drawRadialGradient(
+                gradient,
+                startCenter: .zero,
+                startRadius: 0,
+                endCenter: .zero,
+                endRadius: 1.0,
+                options: [.drawsAfterEndLocation]
+            )
+        }
+        context.restoreGState()
+    }
+
+    /// Draws an Apple-style continuous-curved obsidian notch housing flush with the top display edge
+    /// on external / non-notched screens, including subtle concave top ears and a crisp rim highlight.
+    private func drawVirtualBezelLip(in context: CGContext, rect: CGRect) {
+        let earRadius = min(7.0, rect.height * 0.36)
+        let bottomRadius = min(10.0, rect.height * 0.46)
+        let topY = rect.maxY
+        let bottomY = rect.minY
+        let leftX = rect.minX
+        let rightX = rect.maxX
+
+        let path = CGMutablePath()
+        // Start outside left concave ear at screen top edge
+        path.move(to: CGPoint(x: leftX - earRadius, y: topY))
+        // Concave top-left ear flaring smoothly down into the vertical side wall
+        path.addQuadCurve(
+            to: CGPoint(x: leftX, y: topY - earRadius),
+            control: CGPoint(x: leftX, y: topY)
+        )
+        // Left vertical edge down to bottom-left continuous corner
+        path.addLine(to: CGPoint(x: leftX, y: bottomY + bottomRadius))
+        // Superellipse-inspired bottom-left curve
+        path.addCurve(
+            to: CGPoint(x: leftX + bottomRadius, y: bottomY),
+            control1: CGPoint(x: leftX, y: bottomY + bottomRadius * 0.32),
+            control2: CGPoint(x: leftX + bottomRadius * 0.32, y: bottomY)
+        )
+        // Flat bottom lip
+        path.addLine(to: CGPoint(x: rightX - bottomRadius, y: bottomY))
+        // Superellipse-inspired bottom-right curve
+        path.addCurve(
+            to: CGPoint(x: rightX, y: bottomY + bottomRadius),
+            control1: CGPoint(x: rightX - bottomRadius * 0.32, y: bottomY),
+            control2: CGPoint(x: rightX, y: bottomY + bottomRadius * 0.32)
+        )
+        // Right vertical edge up to top-right concave ear
+        path.addLine(to: CGPoint(x: rightX, y: topY - earRadius))
+        path.addQuadCurve(
+            to: CGPoint(x: rightX + earRadius, y: topY),
+            control: CGPoint(x: rightX, y: topY)
+        )
+        path.closeSubpath()
+
+        context.saveGState()
+        context.setShouldAntialias(true)
+        context.addPath(path)
+        context.setFillColor(NSColor(srgbRed: 0.03, green: 0.03, blue: 0.035, alpha: 0.98).cgColor)
+        context.fillPath()
+
+        // Razor-thin inner specular hairline along the bottom rim so it reads cleanly over dark wallpapers
+        let rimPath = CGMutablePath()
+        rimPath.move(to: CGPoint(x: leftX + bottomRadius * 0.85, y: bottomY + 0.5))
+        rimPath.addLine(to: CGPoint(x: rightX - bottomRadius * 0.85, y: bottomY + 0.5))
+        context.addPath(rimPath)
+        context.setStrokeColor(NSColor(white: 1.0, alpha: 0.10).cgColor)
+        context.setLineWidth(0.75)
+        context.strokePath()
         context.restoreGState()
     }
 

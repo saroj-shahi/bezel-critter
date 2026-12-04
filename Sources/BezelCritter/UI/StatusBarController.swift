@@ -309,6 +309,24 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
         hapticItem.state = settings.hapticsEnabled ? .on : .off
         menu.addItem(hapticItem)
 
+        let hoverPeekItem = NSMenuItem(
+            title: "Peek on Notch Hover",
+            action: #selector(handleToggleHoverPeek),
+            keyEquivalent: ""
+        )
+        hoverPeekItem.target = self
+        hoverPeekItem.state = settings.hoverToPeekEnabled ? .on : .off
+        menu.addItem(hoverPeekItem)
+
+        let hotkeyItem = NSMenuItem(
+            title: "Global Shortcut (⌥⌘C)",
+            action: #selector(handleToggleGlobalHotkey),
+            keyEquivalent: ""
+        )
+        hotkeyItem.target = self
+        hotkeyItem.state = settings.globalHotkeyEnabled ? .on : .off
+        menu.addItem(hotkeyItem)
+
         menu.addItem(.separator())
 
         let boopsItem = NSMenuItem(
@@ -472,6 +490,16 @@ public final class StatusBarController: NSObject, NSMenuDelegate {
 
     @objc private func handleToggleHaptics() {
         settings.hapticsEnabled.toggle()
+        refresh()
+    }
+
+    @objc private func handleToggleHoverPeek() {
+        settings.hoverToPeekEnabled.toggle()
+        refresh()
+    }
+
+    @objc private func handleToggleGlobalHotkey() {
+        settings.globalHotkeyEnabled.toggle()
         refresh()
     }
 
