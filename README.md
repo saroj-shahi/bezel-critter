@@ -53,6 +53,10 @@ Every so often, a procedurally animated spider, gecko, bat, moth, frog, micro-dr
   </tr>
 </table>
 
+<p align="center">
+  <img src="docs/case-study/02-peek-inspect-boop.png" alt="Peek, Inspect, Boop: three panels under a MacBook notch. Peek shows a golden spider emerging while the cursor rests in a dashed hover zone; Inspect shows an emerald gecko watching the cursor along a dotted sight line; Boop shows the spider with a ripple, sparkles and a Haptic tap label." width="100%">
+</p>
+
 ### See it in action
 
 <p align="center">
@@ -65,6 +69,10 @@ Every so often, a procedurally animated spider, gecko, bat, moth, frog, micro-dr
 
 ### 7 Notch-Native Critters
 
+<p align="center">
+  <img src="docs/case-study/01-meet-the-cast.png" alt="Seven critters, one notch: cards for the Notch Spider on silk, Notch Gecko, Notch Bat hanging from the notch lip, Notch Moth, Notch Frog, Hovering Robot and Notch Deity, each with a one-line description." width="100%">
+</p>
+
 - **Notch Spider** — Rappels on a curved gossamer silk strand with elastic brake bounce, 8 articulated legs, and glossy obsidian eyes.
 - **Notch Gecko** — Clings to the screen glass with S-wave spine undulation, alternating lizard gait, fanned 5-toe adhesive pads, and a tongue flick on boop.
 - **Notch Bat** — Hangs upside-down from the notch lip by its claws, twitching radar ears and unfolding velvety scalloped wings as your cursor nears.
@@ -74,6 +82,10 @@ Every so often, a procedurally animated spider, gecko, bat, moth, frog, micro-dr
 - **Notch Deity** — Floating celestial pocket spirit with a rotating sacred geometric halo, orbiting light motes, and a gently billowing mantle.
 
 ### Built to Stay Out of Your Way
+
+<p align="center">
+  <img src="docs/case-study/03-styles.png" alt="Readable on any wallpaper: the five styles Natural, Ivory Pearl, Golden Amber, Emerald Jade and Bioluminescent, each shown as a spider on a dark wallpaper above a frog on a light desktop." width="100%">
+</p>
 
 - **5 Dark & Light Background Styles:** Switch between *Natural*, *Ivory Pearl (Dark BG)*, *Golden Amber*, *Emerald Jade*, and *Bioluminescent* so every critter stays legible on dark editors and light wallpapers alike.
 - **Calm, Personalizable Timing:** Pick **Frequency** from *Very Rare (15–30 min)* up to *Playful (10–25 sec)*, **Visit Duration** (*Brief Glance*, *Normal*, *Lingering*), **Drop Reach** (*Peek Only* to *Deep*), and **Size** (*Tiny*, *Normal*, *Large*).

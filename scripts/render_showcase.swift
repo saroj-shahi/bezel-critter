@@ -7,6 +7,7 @@ import Foundation
 //     Sources/BezelCritter/Rendering/*.swift Sources/BezelCritter/Models/CritterSettings.swift
 //   /tmp/render_showcase hero docs/screenshots/hero.png
 //   /tmp/render_showcase app docs/screenshots/portfolio-16x9.png
+//   /tmp/render_showcase <cast|flow|styles> docs/case-study/<name>.png
 //   hero: 2560x1440 project hero (brand lockup + notch close-up)
 //   app:  3840x2160 interface-only close-up (notch, critters, settings menu)
 
@@ -478,6 +479,273 @@ func renderHero(_ ctx: CGContext, W: CGFloat, H: CGFloat) {
     }
 }
 
+// MARK: - Case study shared pieces
+
+func studioBackdrop(_ ctx: CGContext, W: CGFloat, H: CGFloat) {
+    ctx.setFillColor(rgb(0x07080C).cgColor); ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
+    let bg = CGGradient(colorsSpace: cs, colors: [rgb(0x121620).cgColor, rgb(0x0B0D13).cgColor, rgb(0x07080C).cgColor] as CFArray, locations: [0, 0.6, 1])!
+    ctx.drawLinearGradient(bg, start: CGPoint(x: 0, y: H), end: CGPoint(x: W * 0.5, y: 0), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+    radial(ctx, CGPoint(x: W * 0.85, y: H * 0.85), 520, rgb(0xF5A623, 0.10))
+    radial(ctx, CGPoint(x: W * 0.10, y: H * 0.90), 520, rgb(0x1E6E9E, 0.14))
+    radial(ctx, CGPoint(x: W * 0.50, y: H * 0.05), 600, rgb(0x6A3FA8, 0.10))
+}
+
+/// Eyebrow + title + subtitle, top-left.
+func header(_ ctx: CGContext, x: CGFloat, top: CGFloat, eyebrow: String, title: String, subtitle: String) {
+    draw(ctx, eyebrow, CGPoint(x: x, y: top - 16), font: brand(12, .bold), color: amberC, kern: 1.8)
+    draw(ctx, title, CGPoint(x: x, y: top - 66), font: brand(44, .black), color: crisp, kern: -1.2)
+    draw(ctx, subtitle, CGPoint(x: x, y: top - 98), font: brand(18, .regular), color: rgb(0xAEB8C7), kern: -0.1)
+}
+
+func notchShape(_ ctx: CGContext, cx: CGFloat, top: CGFloat, w nW: CGFloat, h nH: CGFloat) {
+    let nX = cx - nW / 2, nB = top - nH
+    let ear = nH * 0.2, br = nH * 0.36
+    let np = CGMutablePath()
+    np.move(to: CGPoint(x: nX - ear, y: top))
+    np.addQuadCurve(to: CGPoint(x: nX, y: top - ear), control: CGPoint(x: nX, y: top))
+    np.addLine(to: CGPoint(x: nX, y: nB + br))
+    np.addCurve(to: CGPoint(x: nX + br, y: nB), control1: CGPoint(x: nX, y: nB + br * 0.3), control2: CGPoint(x: nX + br * 0.3, y: nB))
+    np.addLine(to: CGPoint(x: nX + nW - br, y: nB))
+    np.addCurve(to: CGPoint(x: nX + nW, y: nB + br), control1: CGPoint(x: nX + nW - br * 0.3, y: nB), control2: CGPoint(x: nX + nW, y: nB + br * 0.3))
+    np.addLine(to: CGPoint(x: nX + nW, y: top - ear))
+    np.addQuadCurve(to: CGPoint(x: nX + nW + ear, y: top), control: CGPoint(x: nX + nW, y: top))
+    np.closeSubpath()
+    ctx.setFillColor(NSColor(srgbRed: 0.006, green: 0.007, blue: 0.01, alpha: 1).cgColor)
+    ctx.addPath(np); ctx.fillPath()
+    let lens = nH * 0.26
+    ctx.setFillColor(NSColor(srgbRed: 0.07, green: 0.13, blue: 0.24, alpha: 1).cgColor)
+    ctx.fillEllipse(in: CGRect(x: cx - lens / 2, y: nB + nH * 0.5 - lens / 2, width: lens, height: lens))
+}
+
+/// A card showing a slice of screen with the notch at its top. Clips to the card; caller must restoreGState.
+func screenCard(_ ctx: CGContext, _ r: CGRect, radius: CGFloat, notchW: CGFloat, notchH: CGFloat, light: Bool = false) -> CGFloat {
+    let p = rounded(r, radius)
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -14), blur: 36, color: NSColor(white: 0, alpha: 0.6).cgColor)
+    ctx.setFillColor(rgb(0x0B0D12).cgColor); ctx.addPath(p); ctx.fillPath()
+    ctx.restoreGState()
+    ctx.saveGState()
+    ctx.addPath(p); ctx.clip()
+    if light {
+        let g = CGGradient(colorsSpace: cs, colors: [rgb(0xEEF1F6).cgColor, rgb(0xDCE4EE).cgColor, rgb(0xF3EBDD).cgColor] as CFArray, locations: [0, 0.6, 1])!
+        ctx.drawLinearGradient(g, start: CGPoint(x: r.minX, y: r.maxY), end: CGPoint(x: r.maxX, y: r.minY), options: [])
+    } else {
+        wallpaper(ctx, r)
+    }
+    notchShape(ctx, cx: r.midX, top: r.maxY, w: notchW, h: notchH)
+    return r.maxY - notchH
+}
+
+func strokeCard(_ ctx: CGContext, _ r: CGRect, radius: CGFloat) {
+    ctx.addPath(rounded(r, radius)); ctx.setStrokeColor(NSColor(white: 1, alpha: 0.12).cgColor); ctx.setLineWidth(1); ctx.strokePath()
+}
+
+func silk(_ ctx: CGContext, from a: CGPoint, to b: CGPoint, k: CGFloat, light: Bool = false) {
+    let ctrl = CGPoint(x: (a.x + b.x) / 2 - 4 * k, y: (a.y + b.y) / 2)
+    let lines: [(NSColor, CGFloat)] = light
+        ? [(NSColor(white: 1, alpha: 0.6), 1.0 * k), (NSColor(white: 0.35, alpha: 0.75), 0.45 * k)]
+        : [(NSColor(white: 0, alpha: 0.22), 1.0 * k), (NSColor(white: 0.98, alpha: 0.85), 0.45 * k)]
+    for (c, w) in lines {
+        ctx.setStrokeColor(c.cgColor); ctx.setLineWidth(w)
+        ctx.move(to: a); ctx.addQuadCurve(to: b, control: ctrl); ctx.strokePath()
+    }
+}
+
+func wrapLines(_ s: String, font: NSFont, width: CGFloat) -> [String] {
+    var lines: [String] = [], cur = ""
+    for w in s.split(separator: " ") {
+        let t = cur.isEmpty ? String(w) : cur + " " + w
+        if textWidth(t, font) > width && !cur.isEmpty { lines.append(cur); cur = String(w) } else { cur = t }
+    }
+    if !cur.isEmpty { lines.append(cur) }
+    return lines
+}
+
+// MARK: - 1. Meet the cast
+
+func renderCast(_ ctx: CGContext, W: CGFloat, H: CGFloat) {
+    studioBackdrop(ctx, W: W, H: H)
+    header(ctx, x: 64, top: H - 56, eyebrow: "THE CAST", title: "Seven critters, one notch.",
+           subtitle: "Each one is drawn live in CoreGraphics and moves in its own way.")
+    let cast: [(CritterSpecies, CritterStyle, String, String, NSColor)] = [
+        (.spider, .amber, "Notch Spider", "Rappels on silk with an elastic bounce.", amberC),
+        (.gecko, .emerald, "Notch Gecko", "Clings to the glass with a lizard gait.", jade),
+        (.bat, .natural, "Notch Bat", "Hangs upside-down from the notch lip.", rgb(0xB8A8DC)),
+        (.moth, .ivory, "Notch Moth", "Flutters out toward your screen light.", ivory),
+        (.frog, .emerald, "Notch Frog", "Sticky toe pads and a pulsing throat.", jade),
+        (.robot, .bioluminescent, "Hovering Robot", "Micro-drone with an ion thruster.", cyan),
+        (.deity, .amber, "Notch Deity", "A pocket spirit with a turning halo.", rgb(0xFFD15C))
+    ]
+    let margin: CGFloat = 64, gap: CGFloat = 14
+    let cw = (W - margin * 2 - gap * 6) / 7
+    let ch: CGFloat = 340, cy: CGFloat = 140
+    for (i, c) in cast.enumerated() {
+        let r = CGRect(x: margin + CGFloat(i) * (cw + gap), y: cy, width: cw, height: ch)
+        let nB = screenCard(ctx, r, radius: 18, notchW: cw * 0.46, notchH: 14)
+        radial(ctx, CGPoint(x: r.midX, y: r.midY - 4), cw * 0.75, c.4.withAlphaComponent(0.16))
+        let k: CGFloat = 2.15
+        var pos = CGPoint(x: r.midX, y: r.midY - 8)
+        switch c.0 {
+        case .spider:
+            pos = CGPoint(x: r.midX, y: r.midY - 12)
+            silk(ctx, from: CGPoint(x: r.midX, y: nB + 1), to: CGPoint(x: pos.x, y: pos.y + 14 * k), k: k)
+        case .bat:
+            pos = CGPoint(x: r.midX, y: nB - 17 * k)
+        default: break
+        }
+        ctx.saveGState()
+        ctx.translateBy(x: pos.x, y: pos.y); ctx.scaleBy(x: k, y: k)
+        critter(ctx, c.0, c.1, t: c.0 == .moth ? 0.4 : 1.2)
+        ctx.restoreGState()
+        ctx.restoreGState()
+        strokeCard(ctx, r, radius: 18)
+
+        draw(ctx, c.2, CGPoint(x: r.minX + 2, y: cy - 34), font: brand(16, .bold), color: crisp, kern: -0.2)
+        let f = brand(12.5, .regular)
+        for (j, line) in wrapLines(c.3, font: f, width: cw - 4).enumerated() {
+            draw(ctx, line, CGPoint(x: r.minX + 2, y: cy - 56 - CGFloat(j) * 17), font: f, color: rgb(0x9AA6B6))
+        }
+        ctx.setFillColor(c.4.cgColor)
+        ctx.fillEllipse(in: CGRect(x: r.maxX - 12, y: cy - 26, width: 7, height: 7))
+    }
+}
+
+// MARK: - 2. Peek, Inspect, Boop
+
+func renderFlow(_ ctx: CGContext, W: CGFloat, H: CGFloat) {
+    studioBackdrop(ctx, W: W, H: H)
+    header(ctx, x: 64, top: H - 56, eyebrow: "HOW IT WORKS", title: "Peek. Inspect. Boop.",
+           subtitle: "Every visit follows one gentle loop, and it never takes focus from your work.")
+    let margin: CGFloat = 64, gap: CGFloat = 28
+    let cw = (W - margin * 2 - gap * 2) / 3
+    let ch: CGFloat = 364, cy: CGFloat = 126
+    let steps: [(String, String, String)] = [
+        ("01", "Peek", "Rest your cursor under the notch and a critter comes out to look."),
+        ("02", "Inspect", "Its eyes follow your cursor. Clicks pass straight through to your apps."),
+        ("03", "Boop", "Click for a haptic tap, a ripple and sparkles. Swipe fast and it hides.")
+    ]
+    for (i, s) in steps.enumerated() {
+        let r = CGRect(x: margin + CGFloat(i) * (cw + gap), y: cy, width: cw, height: ch)
+        let nW: CGFloat = 150, nH: CGFloat = 26
+        let nB = screenCard(ctx, r, radius: 22, notchW: nW, notchH: nH)
+        let k: CGFloat = 2.6
+        ctx.saveGState()
+        ctx.clip(to: CGRect(x: r.minX, y: r.minY, width: r.width, height: nB - r.minY))
+        switch i {
+        case 0:
+            // Hover zone under the notch, spider just emerging
+            let zone = CGRect(x: r.midX - nW * 0.62, y: nB - 86, width: nW * 1.24, height: 86)
+            ctx.saveGState()
+            ctx.setStrokeColor(rgb(0x44FAFF, 0.55).cgColor); ctx.setLineWidth(1.2)
+            ctx.setLineDash(phase: 0, lengths: [5, 5])
+            ctx.addPath(rounded(zone, 12)); ctx.strokePath()
+            ctx.restoreGState()
+            ctx.setFillColor(rgb(0x44FAFF, 0.06).cgColor); ctx.addPath(rounded(zone, 12)); ctx.fillPath()
+            draw(ctx, "hover zone", CGPoint(x: zone.midX, y: zone.minY - 20), font: brand(12, .regular), color: rgb(0x8FF3F7, 0.9), align: 1)
+            let sp = CGPoint(x: r.midX - 10, y: nB - 6 * k)
+            silk(ctx, from: CGPoint(x: sp.x, y: nB + 2), to: CGPoint(x: sp.x, y: sp.y + 12 * k), k: k)
+            ctx.saveGState()
+            ctx.translateBy(x: sp.x, y: sp.y); ctx.scaleBy(x: k, y: k)
+            critter(ctx, .spider, .amber, look: CGVector(dx: 0.3, dy: -0.95), yaw: 0.15, t: 0.8)
+            ctx.restoreGState()
+            cursor(ctx, tip: CGPoint(x: r.midX + 30, y: nB - 46), scale: 1.25)
+        case 1:
+            let gp = CGPoint(x: r.midX - 30, y: nB - 70)
+            let tip = CGPoint(x: r.midX + 92, y: nB - 196)
+            // sight line from the gecko's eyes to the cursor
+            ctx.saveGState()
+            ctx.setStrokeColor(rgb(0x42C46F, 0.6).cgColor); ctx.setLineWidth(1.2)
+            ctx.setLineDash(phase: 0, lengths: [2, 6]); ctx.setLineCap(.round)
+            ctx.move(to: CGPoint(x: gp.x + 10, y: gp.y - 40)); ctx.addLine(to: CGPoint(x: tip.x - 6, y: tip.y + 4)); ctx.strokePath()
+            ctx.restoreGState()
+            ctx.saveGState()
+            ctx.translateBy(x: gp.x, y: gp.y); ctx.scaleBy(x: k, y: k); ctx.rotate(by: 0.35)
+            critter(ctx, .gecko, .emerald, look: CGVector(dx: 0.75, dy: -0.66), yaw: 0.35, t: 2.4, moving: true, gait: 4.0)
+            ctx.restoreGState()
+            radial(ctx, tip, 26, rgb(0x42C46F, 0.18))
+            cursor(ctx, tip: tip, scale: 1.25)
+        default:
+            let sp = CGPoint(x: r.midX - 4, y: nB - 150)
+            silk(ctx, from: CGPoint(x: r.midX - 14, y: nB + 2), to: CGPoint(x: sp.x + 1 * k, y: sp.y + 14 * k), k: k)
+            radial(ctx, sp, 52 * k, rgb(0xF5A623, 0.14))
+            for (rad, a, lw) in [(24.0, 0.45, 0.7), (37.0, 0.22, 0.5)] as [(CGFloat, CGFloat, CGFloat)] {
+                ctx.setStrokeColor(NSColor(white: 1, alpha: a).cgColor); ctx.setLineWidth(lw * k)
+                ctx.strokeEllipse(in: CGRect(x: sp.x - rad * k, y: sp.y - rad * k, width: rad * 2 * k, height: rad * 2 * k))
+            }
+            for (dx, dy, arm, a) in [(-27, 12, 4.6, 0.95), (25, 16, 3.8, 0.85), (-20, -22, 3.2, 0.8), (22, -19, 4.2, 0.9), (2, 29, 2.8, 0.7)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
+                glint(ctx, CGPoint(x: sp.x + dx * k, y: sp.y + dy * k), arm: arm * k, alpha: a)
+            }
+            ctx.saveGState()
+            ctx.translateBy(x: sp.x, y: sp.y); ctx.scaleBy(x: k, y: k); ctx.rotate(by: -0.06)
+            critter(ctx, .spider, .amber, look: CGVector(dx: 0.42, dy: -0.9), yaw: 0.22, t: 1.6, curl: 0.22, gait: 2.1)
+            ctx.restoreGState()
+            cursor(ctx, tip: CGPoint(x: sp.x + 12 * k, y: sp.y - 8 * k), scale: 1.25)
+            // haptic tap pill
+            let pill = CGRect(x: r.minX + 18, y: r.minY + 18, width: 112, height: 28)
+            ctx.setFillColor(NSColor(white: 0, alpha: 0.45).cgColor); ctx.addPath(rounded(pill, 14)); ctx.fillPath()
+            ctx.addPath(rounded(pill, 14)); ctx.setStrokeColor(NSColor(white: 1, alpha: 0.16).cgColor); ctx.setLineWidth(0.8); ctx.strokePath()
+            symbol(ctx, "hand.tap.fill", CGRect(x: pill.minX + 10, y: pill.minY + 7, width: 14, height: 14), amberC)
+            draw(ctx, "Haptic tap", CGPoint(x: pill.minX + 30, y: pill.minY + 7), font: brand(12, .regular), color: crisp)
+        }
+        ctx.restoreGState()
+        ctx.restoreGState()
+        strokeCard(ctx, r, radius: 22)
+
+        draw(ctx, s.0, CGPoint(x: r.minX + 2, y: cy - 36), font: brand(14, .bold), color: amberC, kern: 0.5)
+        draw(ctx, s.1, CGPoint(x: r.minX + 32, y: cy - 38), font: brand(20, .bold), color: crisp, kern: -0.3)
+        let f = brand(14, .regular)
+        for (j, line) in wrapLines(s.2, font: f, width: cw - 8).enumerated() {
+            draw(ctx, line, CGPoint(x: r.minX + 2, y: cy - 64 - CGFloat(j) * 20), font: f, color: rgb(0x9AA6B6))
+        }
+    }
+}
+
+// MARK: - 3. Styles on dark and light
+
+func renderStyles(_ ctx: CGContext, W: CGFloat, H: CGFloat) {
+    studioBackdrop(ctx, W: W, H: H)
+    header(ctx, x: 64, top: H - 56, eyebrow: "STYLES", title: "Readable on any wallpaper.",
+           subtitle: "Five coats keep every critter legible on dark editors and light desktops alike.")
+    let styles: [(CritterStyle, String, NSColor)] = [
+        (.natural, "Natural", rgb(0x8A6A4A)), (.ivory, "Ivory Pearl", ivory), (.amber, "Golden Amber", amberC),
+        (.emerald, "Emerald Jade", jade), (.bioluminescent, "Bioluminescent", cyan)
+    ]
+    let margin: CGFloat = 64, gap: CGFloat = 18
+    let cw = (W - margin * 2 - gap * 4) / 5
+    let half: CGFloat = 196, cy: CGFloat = 88
+    for (i, s) in styles.enumerated() {
+        let x = margin + CGFloat(i) * (cw + gap)
+        // Dark half: spider on silk from the notch
+        let dark = CGRect(x: x, y: cy + half + 8, width: cw, height: half)
+        let nB = screenCard(ctx, dark, radius: 18, notchW: cw * 0.5, notchH: 18)
+        let k: CGFloat = 2.3
+        let sp = CGPoint(x: dark.midX, y: dark.midY - 18)
+        silk(ctx, from: CGPoint(x: dark.midX, y: nB + 1), to: CGPoint(x: sp.x, y: sp.y + 14 * k), k: k)
+        ctx.saveGState()
+        ctx.translateBy(x: sp.x, y: sp.y); ctx.scaleBy(x: k, y: k)
+        critter(ctx, .spider, s.0, t: 1.2)
+        ctx.restoreGState()
+        ctx.restoreGState()
+        strokeCard(ctx, dark, radius: 18)
+        // Light half: frog on a bright desktop
+        let light = CGRect(x: x, y: cy, width: cw, height: half)
+        _ = screenCard(ctx, light, radius: 18, notchW: cw * 0.5, notchH: 18, light: true)
+        ctx.saveGState()
+        ctx.translateBy(x: light.midX, y: light.midY - 14); ctx.scaleBy(x: k, y: k)
+        critter(ctx, .frog, s.0, t: 1.2)
+        ctx.restoreGState()
+        ctx.restoreGState()
+        strokeCard(ctx, light, radius: 18)
+
+        ctx.setFillColor(s.2.cgColor)
+        ctx.fillEllipse(in: CGRect(x: x + 2, y: cy - 30, width: 10, height: 10))
+        draw(ctx, s.1, CGPoint(x: x + 20, y: cy - 36), font: brand(16, .bold), color: crisp, kern: -0.2)
+    }
+    // Row labels
+    draw(ctx, "DARK", CGPoint(x: W - margin + 14, y: cy + half + 8 + half / 2 - 6), font: brand(10, .bold), color: silver, kern: 1.6)
+    draw(ctx, "LIGHT", CGPoint(x: W - margin + 14, y: cy + half / 2 - 6), font: brand(10, .bold), color: silver, kern: 1.6)
+}
+
 // MARK: - main
 
 @main
@@ -488,7 +756,13 @@ struct RenderShowcase {
         let ctx = CGContext(data: nil, width: Int(W * S), height: Int(H * S), bitsPerComponent: 8, bytesPerRow: 0, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.interpolationQuality = .high
         ctx.scaleBy(x: S, y: S)
-        if mode == "hero" { renderHero(ctx, W: W, H: H) } else { renderApp(ctx, W: W, H: H) }
+        switch mode {
+        case "hero": renderHero(ctx, W: W, H: H)
+        case "cast": renderCast(ctx, W: W, H: H)
+        case "flow": renderFlow(ctx, W: W, H: H)
+        case "styles": renderStyles(ctx, W: W, H: H)
+        default: renderApp(ctx, W: W, H: H)
+        }
         let img = ctx.makeImage()!
         let rep = NSBitmapImageRep(cgImage: img)
         rep.size = NSSize(width: W, height: H)
