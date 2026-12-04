@@ -8,7 +8,7 @@
 <p align="center"><strong>Tiny realistic creatures living inside your MacBook notch</strong></p>
 
 <p align="center">
-  <img src="docs/screenshots/hero.png" alt="Bezel Critter running inside a Space Black MacBook Pro frame: a golden-amber spider rappelling on silk from the hardware notch with a double-boop glass ripple and sparkle glints over a Swift editor, an emerald gecko clinging near the notch, the Bezel Critter menu bar dropdown, and all 7 critters showcased below." width="100%">
+  <img src="docs/screenshots/hero.png" alt="Bezel Critter hero: the wordmark, tagline and Homebrew install command beside a close-up of a MacBook Pro notch, where a golden-amber spider rappels on silk with a boop ripple and sparkle glints, an emerald gecko clings to the glass and a bat hangs from the notch lip; all 7 critters appear in a row below the tagline." width="100%">
 </p>
 
 <p align="center">
