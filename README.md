@@ -15,6 +15,9 @@
   <a href="#install">
     <img src="https://img.shields.io/badge/Install-with_Homebrew-F5A623?style=for-the-badge&logo=homebrew&logoColor=F5F7FF&labelColor=141824" alt="Install Bezel Critter with Homebrew" height="44">
   </a>
+  <a href="#install-via-dmg">
+    <img src="https://img.shields.io/badge/Download-.dmg-42C46F?style=for-the-badge&logo=apple&logoColor=F5F7FF&labelColor=141824" alt="Download Bezel Critter DMG installer" height="44">
+  </a>
   <br>
   <sub>Free and open source (GPL-3.0) · macOS 13 Ventura or later · Zero permissions required ·
   <a href="https://github.com/saroj-shahi/bezel-critter/releases/latest">release notes</a></sub>
@@ -109,9 +112,13 @@ brew upgrade --cask bezel-critter
 brew uninstall --cask bezel-critter   # add --zap to remove preferences too
 ```
 
-### Download Directly
+### Install via DMG
 
-Grab the latest `BezelCritter-<version>.zip` from [GitHub Releases](https://github.com/saroj-shahi/bezel-critter/releases/latest), unzip, and drag `BezelCritter.app` into `/Applications`.
+1. Download the latest `BezelCritter-<version>.dmg` from [GitHub Releases](https://github.com/saroj-shahi/bezel-critter/releases/latest).
+2. Open the `.dmg` file and drag **Bezel Critter** into **Applications**.
+3. Eject the disk image and launch **Bezel Critter** from `/Applications`.
+
+> **First launch note:** If macOS Gatekeeper warns that the app is from an unidentified developer, right-click `BezelCritter.app` in `/Applications` and choose **Open** (or allow it in **System Settings → Privacy & Security**). A `.zip` archive (`BezelCritter-<version>.zip`) and `.sha256` checksums are also provided on the release page.
 
 ### Build & Install Locally
 
@@ -122,7 +129,7 @@ cd bezel-critter
 open /Applications/BezelCritter.app
 ```
 
-> Or run without copying to `/Applications`: `./build.sh && open build/BezelCritter.app`
+> Or run without copying to `/Applications`: `./build.sh && open build/BezelCritter.app` · Build a `.dmg` installer locally with `./build.sh --dmg` (outputs `build/release/BezelCritter-<version>.dmg`).
 
 ---
 
@@ -134,6 +141,7 @@ Everything stays on your Mac. Bezel Critter makes **zero background network call
 
 ```bash
 ./build.sh                                               # build build/BezelCritter.app (--install copies to /Applications)
+./build.sh --dmg                                         # build release app and package build/release/BezelCritter-<version>.dmg
 swift test                                               # run the full XCTest suite
 swift run                                                # run directly from SwiftPM during development
 build/BezelCritter.app/Contents/MacOS/BezelCritter --demo # run the 14-second choreographed notch showcase
@@ -151,9 +159,9 @@ build/BezelCritter.app/Contents/MacOS/BezelCritter --demo # run the 14-second ch
 | `Sources/BezelCritter/UI/` | Transparent floating `NSPanel`, 60fps canvas view, status bar menu & About/Updates controller |
 | `Resources/` | `Info.plist` and compiled multi-resolution `AppIcon.icns` |
 | `branding/` | Brand guide (`BRAND.md`), icons, adaptive lockups, palette & social card |
-| `scripts/` | `render_brand.swift`, `render_media.swift`, `release.sh`, `build-app.sh` |
+| `scripts/` | `render_brand.swift`, `render_media.swift`, `build-dmg.sh`, `release.sh`, `build-app.sh` |
 
-**Making a release:** bump `CFBundleShortVersionString` in `Resources/Info.plist`, commit and push to `main`, then run `scripts/release.sh --publish` (supports optional `SIGN_IDENTITY` and `NOTARY_PROFILE` env vars for Developer ID signing and notarization) to build `build/release/BezelCritter-<version>.zip` + `.sha256` and publish the GitHub release.
+**Making a release:** bump `CFBundleShortVersionString` in `Resources/Info.plist`, commit and push to `main`, then run `scripts/release.sh --publish` (supports optional `SIGN_IDENTITY` and `NOTARY_PROFILE` env vars for Developer ID signing and notarization) to build `build/release/BezelCritter-<version>.dmg`, `BezelCritter-<version>.zip`, and `.sha256` checksums and publish the GitHub release.
 
 See [`docs/CODEMAP.md`](docs/CODEMAP.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 

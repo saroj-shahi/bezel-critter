@@ -10,14 +10,16 @@ RESOURCES_DIR="$CONTENTS_DIR/Resources"
 
 CONFIG="release"
 INSTALL=false
+DMG=false
 
 for arg in "$@"; do
   case "$arg" in
     --debug|debug) CONFIG="debug" ;;
     --release|release) CONFIG="release" ;;
     --install) INSTALL=true ;;
+    --dmg) DMG=true ;;
     *)
-      echo "Usage: ./build.sh [--debug|--release] [--install]" >&2
+      echo "Usage: ./build.sh [--debug|--release] [--install] [--dmg]" >&2
       exit 1
       ;;
   esac
@@ -54,4 +56,8 @@ if [[ "$INSTALL" == true ]]; then
   rm -rf "$DEST"
   cp -R "$BUNDLE_DIR" "$DEST"
   echo "Installed: $DEST"
+fi
+
+if [[ "$DMG" == true ]]; then
+  "$ROOT_DIR/scripts/build-dmg.sh" --skip-build
 fi

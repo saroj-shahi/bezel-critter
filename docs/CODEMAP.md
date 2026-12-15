@@ -15,4 +15,4 @@
 | `Tests/BezelCritterTests/CritterStateMachineTests.swift` | Unit tests for notch geometry, boops, startle swipes, species targets, reach, and visit callbacks |
 | `Resources/` | `Info.plist` (version/bundle metadata) and `AppIcon.icns` |
 | `branding/` | Brand guide (`BRAND.md`), master icons, adaptive README lockups, palette card, social card, and DMG art |
-| `scripts/` | `render_brand.swift`, `release.sh`, `build-app.sh` |
+| `scripts/` | `render_brand.swift`, `build-dmg.sh`, `release.sh`, `build-app.sh` |
